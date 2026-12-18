@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stat Tests</title>
+  <meta name="description" content="Significance tests for ON/OFF queue experiments and a benchmark schedule generator. Runs entirely in your browser.">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231a598d'/%3E%3Cpath d='M6 24 L12 14 L18 19 L26 8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="top">
+    <a href="#" class="brand">Stat Tests</a>
+    <span class="tag">Runs in your browser. No data leaves this page.</span>
+  </header>
+
+  <main>
+    <section id="home" class="view">
+      <h1>Stat Tests</h1>
+      <p class="lead">Significance tests for ON/OFF (treatment vs. control) experiments on call queues, and a generator for ON/OFF benchmark schedules.</p>
+      <div id="tool-list" class="tool-list"></div>
+      <details class="rules">
+        <summary>How significance is decided</summary>
+        <ul>
+          <li><strong>Two-tailed test:</strong> significant when p &lt; 0.10. The alternative hypothesis is that ON is different from OFF.</li>
+          <li><strong>Single-tailed test:</strong> significant when p &lt; 0.05. The alternative hypothesis is that ON is greater than OFF, so an ON result worse than OFF never passes.</li>
+          <li>Both rules use the same critical value: |z| ≥ 1.645.</li>
+          <li>The simulators assume ON = OFF × (1 + gain). The continuous simulators use the same standard deviation for ON and OFF.</li>
+          <li>The simulators show whether the <em>expected</em> difference would be significant. They are not a power analysis and do not give the probability of detecting the difference.</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="tool" class="view" hidden>
+      <a href="#" class="back">← All tools</a>
+      <h1 id="tool-title"></h1>
+      <p id="tool-desc" class="lead"></p>
+      <form id="tool-form" autocomplete="off" novalidate></form>
+      <div id="result" class="result" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    Volumes accept thousand separators (12,500 or 12.500), so they cannot have decimals. Percentages accept a comma or a dot as the decimal separator (3,5% or 3.5%).
+  </footer>
+
+  <!-- SheetJS 0.18.5 (Apache-2.0), bundled in the repo: builds the benchmark Excel file in the browser -->
+  <script src="assets/vendor/xlsx.full.min.js" defer></script>
+  <script src="assets/stats.js" defer></script>
+  <script src="assets/app.js" defer></script>
+</body>
+</html>

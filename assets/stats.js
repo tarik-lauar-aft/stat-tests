@@ -1,0 +1,302 @@
+/*
+ * Stat Tests: calculation logic (no DOM).
+ * Ported from the original Flask app (app.py, commit 06c9c77). Works in the browser (window.Stats) and in Node (module.exports).
+ */
+(function (root) {
+  "use strict";
+
+  // ---------- Normal distribution ----------
+  // Complementary error function, Numerical Recipes erfcc (fractional error < 1.2e-7).
+  function erfc(x) {
+    var z = Math.abs(x);
+    var t = 1 / (1 + 0.5 * z);
+    var r = t * Math.exp(-z * z - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 +
+      t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 +
+      t * (-0.82215223 + t * 0.17087277)))))))));
+    return x >= 0 ? r : 2 - r;
+  }
+  // Standard normal CDF
+  function normCdf(z) { return 0.5 * erfc(-z / Math.SQRT2); }
+
+  // Python-style round half to even (matches Python's round() for typical values)
+  function round(x, d) {
+    var m = Math.pow(10, d || 0);
+    var v = x * m;
+    var f = Math.floor(v);
+    var diff = v - f;
+    var r;
+    if (Math.abs(diff - 0.5) < 1e-9) r = (f % 2 === 0) ? f : f + 1;
+    else r = Math.round(v);
+    return r / m;
+  }
+
+  // ---------- Input parsing (same rules as the Flask app) ----------
+  // Volumes: thousand separators "," and "." are removed, so "12.500" and "12,500" are 12500.
+  function parseVolume(s) {
+    s = String(s == null ? "" : s).trim();
+    if (!s) return 0;
+    var v = parseFloat(s.replace(/,/g, "").replace(/\./g, ""));
+    return isFinite(v) ? v : NaN;
+  }
+  // Percentages: "%" removed, decimal comma accepted. Returns the number as typed ("3,5%" -> 3.5).
+  function parsePercentText(s) {
+    s = String(s == null ? "" : s).trim();
+    if (!s) return { text: "", value: 0 };
+    var t = s.replace(/%/g, "").replace(/,/g, ".").trim();
+    var v = parseFloat(t);
+    return { text: t, value: isFinite(v) ? v : NaN };
+  }
+  // Plain decimals (revenue/call, std dev): decimal comma accepted.
+  function parseDecimal(s) {
+    s = String(s == null ? "" : s).trim();
+    if (!s) return 0;
+    var v = parseFloat(s.replace(/,/g, "."));
+    return isFinite(v) ? v : NaN;
+  }
+
+  // ---------- Common settings ----------
+  // Two-tailed: significant when p < 0.10. Single-tailed: p < 0.05. Same critical value (|z| >= 1.645).
+  function testSettings(testType) {
+    var two = testType !== "Single-Tailed";
+    return { ttype: two ? 2 : 1, alpha: two ? 0.1 : 0.05, label: two ? "two-tailed" : "single-tailed" };
+  }
+
+  var SPLITS = [0.8, 0.7, 0.6, 0.5];
+  var SPLIT_LABELS = ["80/20", "70/30", "60/40", "50/50"];
+  var GAINS = [1.02, 1.025, 1.03, 1.035, 1.04, 1.045, 1.05, 1.055, 1.06];
+  var GAIN_LABELS = ["2%", "2.5%", "3%", "3.5%", "4%", "4.5%", "5%", "5.5%", "6%"];
+
+  function invalid(msg) { return { ok: false, error: msg }; }
+
+  // ---------- Simulators ----------
+  // kind: "binary" (base = conversion rate, 0-1) or "continuous" (base = revenue per call, std = its std dev)
+  function scenarioZ(kind, calls, split, base, std, gain) {
+    var se;
+    if (kind === "binary") {
+      var off = 1 - split;
+      var psp = (calls * split * (base * gain) + (calls * off) * base) / calls;
+      se = Math.sqrt(psp * (1 - psp) * ((1 / (calls * split)) + (1 / (calls * off))));
+    } else {
+      var on = calls * split;
+      var offCalls = calls - on;
+      se = Math.sqrt((std * std) / on + (std * std) / offCalls);
+    }
+    var z = Math.abs((base * gain) - base) / se;
+    return { se: se, z: z };
+  }
+
+  function simulate(kind, input) {
+    var calls = parseVolume(input.calls);
+    var s = testSettings(input.testType);
+    var base, std = 0, baseText;
+    if (kind === "binary") {
+      var cr = parsePercentText(input.cr);
+      base = cr.value / 100;
+      baseText = round(base * 100, 2) + "% CR";
+    } else {
+      base = parseDecimal(input.revCall);
+      std = parseDecimal(input.stdRevCall);
+      baseText = round(base, 2) + " rev/call";
+    }
+    if (!(calls > 0) || !(base > 0) || (kind === "continuous" && !(std > 0))) {
+      return invalid(kind === "binary"
+        ? "Fill in call volume and CR with positive numbers."
+        : "Fill in call volume, revenue/call and std dev with positive numbers.");
+    }
+    if (kind === "binary" && base >= 1) return invalid("CR must be below 100%.");
+
+    var gains, gainLabels, gainText = null;
+    if (input.gain !== undefined) {
+      var g = parsePercentText(input.gain);
+      if (!(g.value > 0)) return invalid("Fill in the estimated gain with a positive number.");
+      gains = [1 + g.value / 100];
+      gainLabels = [g.text + "%"];
+      gainText = g.text;
+    } else {
+      gains = GAINS;
+      gainLabels = GAIN_LABELS;
+    }
+
+    var seDigits = kind === "binary" ? 5 : 3;
+    var rows = [];
+    for (var x = 0; x < SPLITS.length; x++) {
+      for (var y = 0; y < gains.length; y++) {
+        var r = scenarioZ(kind, calls, SPLITS[x], base, std, gains[y]);
+        var pv = round((1 - normCdf(r.z)) * s.ttype, 3);
+        if (pv < s.alpha) {
+          rows.push({
+            scenario: "Bmk:" + SPLIT_LABELS[x] + " @ " + gainLabels[y] + " gain",
+            se: round(r.se, seDigits),
+            z: round(r.z, 3),
+            p: pv
+          });
+        }
+      }
+    }
+
+    var summary;
+    if (gainText === null) {
+      summary = "Results for " + s.label + " test: " + rows.length + " available scenarios for " +
+        Math.trunc(calls) + " calls and " + baseText + " with pvalue < " + s.alpha + ".";
+    } else if (kind === "binary") {
+      summary = "Results for " + s.label + " test: " + rows.length + " available scenarios for " +
+        Math.trunc(calls) + " calls, " + baseText + " and estimated gain of " + gainText + "% with pvalue < " + s.alpha + ".";
+    } else {
+      summary = "Results for " + s.label + " test: " + rows.length + " available scenarios for " +
+        Math.trunc(calls) + " calls, " + baseText + " and " + gainText + "% estimated gain with pvalue < " + s.alpha + ".";
+    }
+    return { ok: true, summary: summary, columns: ["Scenario", "Standard Error", "Z-score", "pValue"], rows: rows };
+  }
+
+  // ---------- Validators ----------
+  function pValue(z, ttype) {
+    // Two-tailed: H1 ON != OFF. Single-tailed: H1 ON > OFF (a worse ON never passes).
+    return ttype === 2 ? round(2 * (1 - normCdf(Math.abs(z))), 3) : round(1 - normCdf(z), 3);
+  }
+
+  function validationResult(z, s) {
+    var pv = pValue(z, s.ttype);
+    var pass = pv < s.alpha;
+    return {
+      ok: true, p: pv, z: z, pass: pass,
+      summary: "Pvalue: " + pv + ". The conditions informed " + (pass ? "pass" : "fail") + " the " + s.label + " pvalue test."
+    };
+  }
+
+  function validateBinary(input) {
+    var s = testSettings(input.testType);
+    var onCalls = parseVolume(input.onCalls), offCalls = parseVolume(input.offCalls);
+    var onCr = parsePercentText(input.onCr).value / 100, offCr = parsePercentText(input.offCr).value / 100;
+    if (!(onCalls > 0) || !(offCalls > 0) || !(onCr > 0) || !(offCr > 0)) {
+      return invalid("Fill in all fields with positive numbers.");
+    }
+    var psp = ((onCalls * onCr) + (offCalls * offCr)) / (onCalls + offCalls);
+    var se = Math.sqrt(psp * (1 - psp) * ((1 / onCalls) + (1 / offCalls)));
+    return validationResult((onCr - offCr) / se, s);
+  }
+
+  function validateContinuous(input) {
+    var s = testSettings(input.testType);
+    var onCalls = parseVolume(input.onCalls), offCalls = parseVolume(input.offCalls);
+    var onRev = parseDecimal(input.onRevCall), offRev = parseDecimal(input.offRevCall);
+    var onStd = parseDecimal(input.onStdRevCall), offStd = parseDecimal(input.offStdRevCall);
+    if (!(onCalls > 0) || !(offCalls > 0) || !(onRev > 0) || !(offRev > 0) || !(onStd > 0) || !(offStd > 0)) {
+      return invalid("Fill in all fields with positive numbers.");
+    }
+    var se = Math.sqrt((onStd * onStd) / onCalls + (offStd * offStd) / offCalls);
+    return validationResult((onRev - offRev) / se, s);
+  }
+
+  // ---------- Benchmark planning generator ----------
+  // Dates are handled as UTC "wall clock" values so the browser's time zone and DST never shift them.
+  var SEC = 1000, MIN = 60 * SEC;
+
+  function parseDate(s) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || "").trim());
+    if (!m) return null;
+    var t = Date.UTC(+m[1], +m[2] - 1, +m[3]);
+    var d = new Date(t);
+    if (d.getUTCFullYear() !== +m[1] || d.getUTCMonth() !== +m[2] - 1 || d.getUTCDate() !== +m[3]) return null;
+    return t;
+  }
+  function pad(n) { return (n < 10 ? "0" : "") + n; }
+  function fmt(t) {
+    var d = new Date(t);
+    return d.getUTCFullYear() + "-" + pad(d.getUTCMonth() + 1) + "-" + pad(d.getUTCDate()) + " " +
+      pad(d.getUTCHours()) + ":" + pad(d.getUTCMinutes()) + ":" + pad(d.getUTCSeconds());
+  }
+  function day(t) { return new Date(t).getUTCDate(); }
+  function dayEnd(t) {
+    var d = new Date(t);
+    return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 23, 59, 59);
+  }
+
+  function benchmarkPlanning(input) {
+    var interval = parseDecimal(input.cycleMinutes);
+    var pcOn = parsePercentText(input.onPct).value / 100;
+    var configStart = parseDate(input.configStart);
+    var planStart = parseDate(input.planStart);
+    var planEnd = parseDate(input.planEnd);
+    var cycleType = input.cycleType === "EPOCH" ? "EPOCH" : "BIGEPOCH";
+
+    if (!(interval > 0)) return invalid("Fill in the cycle duration with a positive number of minutes.");
+    if (!(pcOn > 0 && pcOn < 1)) return invalid("ON % must be greater than 0% and smaller than 100%.");
+    if (configStart === null || planStart === null || planEnd === null) return invalid("Use the yyyy-mm-dd format for all dates.");
+    if (!(planEnd > planStart)) return invalid("The planning end date must be after the start date.");
+
+    var offPc = 1 - pcOn;
+    // Block lengths are rounded to whole seconds (the schedule is written to the second).
+    var onLen = Math.round(interval * pcOn * 60) * SEC;
+    var offLen = Math.round(interval * offPc * 60) * SEC;
+    if (onLen < 2 * SEC || offLen < 2 * SEC) return invalid("ON and OFF blocks must last at least 2 seconds.");
+
+    var starts = [], ends = [], flags = [];
+    function push(a, b, f) { starts.push(a); ends.push(b); flags.push(f); }
+
+    var endLoop = planEnd;
+    var dtstart = configStart;
+    var dtend = dtstart + onLen - SEC;
+    var bmk = 1;
+    push(dtstart, dtend, bmk);
+
+    var guard = 0, MAX = 2000000;
+    if (cycleType === "BIGEPOCH") {
+      while (dtstart < endLoop) {
+        if (++guard > MAX) return invalid("The period is too long for this cycle duration.");
+        dtstart = dtend + SEC;
+        if (bmk === 1) { dtend = dtstart + offLen - SEC; bmk = 0; }
+        else { dtend = dtstart + onLen - SEC; bmk = 1; }
+        push(dtstart, dtend, bmk);
+      }
+    } else {
+      // EPOCH: blocks are cut at midnight; odd days continue with OFF after the cut, even days with ON.
+      while (dtstart < endLoop) {
+        if (++guard > MAX) return invalid("The period is too long for this cycle duration.");
+        dtstart = dtend + SEC;
+        if (bmk === 1) {
+          dtend = dtstart + offLen - SEC;
+          bmk = 0;
+          if (day(dtstart) !== day(dtend) || dtend === dayEnd(dtstart)) {
+            dtend = dayEnd(dtstart);
+            bmk = 0;
+            push(dtstart, dtend, bmk);
+            dtstart = dtend + SEC;
+            if (day(dtstart - SEC) % 2 !== 0) { dtend = dtstart + offLen - SEC; bmk = 0; }
+            else { dtend = dtstart + onLen - SEC; bmk = 1; }
+          }
+        } else {
+          dtend = dtstart + onLen - SEC;
+          bmk = 1;
+          if (day(dtstart) !== day(dtend) || dtend === dayEnd(dtstart)) {
+            dtend = dayEnd(dtstart);
+            bmk = 1;
+            push(dtstart, dtend, bmk);
+            dtstart = dtend + SEC;
+            if (day(dtstart - SEC) % 2 !== 0) { dtend = dtstart + offLen - SEC; bmk = 0; }
+            else { dtend = dtstart + onLen - SEC; bmk = 1; }
+          }
+        }
+        push(dtstart, dtend, bmk);
+      }
+    }
+
+    var rows = [];
+    for (var i = 0; i < starts.length; i++) {
+      if (starts[i] >= planStart && starts[i] < planEnd) {
+        rows.push({ start: starts[i], end: ends[i], startText: fmt(starts[i]), endText: fmt(ends[i]), benchmark: flags[i] === 1, onOff: flags[i] });
+      }
+    }
+    return { ok: true, cycleType: cycleType, rows: rows, columns: ["DtStart", "DtEnd", "Benchmark", "On_Off"] };
+  }
+
+  var api = {
+    normCdf: normCdf, round: round,
+    parseVolume: parseVolume, parsePercentText: parsePercentText, parseDecimal: parseDecimal,
+    simulateBinary: function (i) { return simulate("binary", i); },
+    simulateContinuous: function (i) { return simulate("continuous", i); },
+    validateBinary: validateBinary, validateContinuous: validateContinuous,
+    benchmarkPlanning: benchmarkPlanning
+  };
+  if (typeof module !== "undefined" && module.exports) module.exports = api;
+  else root.Stats = api;
+})(this);
