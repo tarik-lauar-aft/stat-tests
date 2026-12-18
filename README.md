@@ -10,10 +10,10 @@ Everything runs in the browser, in plain JavaScript. There is no server: the num
 
 | Tool | Inputs | What it answers |
 |---|---|---|
-| Binary simulator without gain estimate | Call volume, conversion rate (CR), expected effect | Sensitivity table of p-values: rows are the ON share (80%, 70%, 60%, 50%), columns are the gain from 1% to 6% in steps of 0.5% (or -1% to -6% for a decrease). Significant cells are highlighted |
-| Binary simulator with gain estimate | Call volume, CR, expected effect, expected gain | The p-value of each ON share for that gain, with the significant ones highlighted |
+| Binary simulator without gain estimate | Call volume, conversion rate (CR), expected effect | Three sensitivity tables (p-value, z-score, standard error): rows are the ON share (80%, 70%, 60%, 50%), columns are the gain from 1% to 6% in steps of 0.5% (or -1% to -6% for a decrease). p-value cells are green when significant and red when not |
+| Binary simulator with gain estimate | Call volume, CR, expected effect, expected gain | The p-value of each ON share for that gain, in green when significant and red when not |
 | Binary validator | ON and OFF call volume and CR, expected effect | Whether an existing queue's ON vs. OFF difference is significant (two-proportion z-test, pooled standard error) |
-| Continuous simulator without gain estimate | Call volume, revenue per call, standard deviation of revenue per call, expected effect | Same sensitivity table as the binary simulator, for a continuous metric |
+| Continuous simulator without gain estimate | Call volume, revenue per call, standard deviation of revenue per call, expected effect | Same sensitivity tables as the binary simulator, for a continuous metric |
 | Continuous simulator with gain estimate | The above plus expected gain | Same as the binary simulator with gain, for a continuous metric |
 | Continuous validator | ON and OFF call volume, revenue per call and its standard deviation, expected effect | Whether the ON vs. OFF difference in means is significant (z-test, unpooled standard error) |
 | Benchmark planning generator | Cycle length (minutes), ON %, queue configuration start date, planning start and end dates, file name, cycle type | An Excel file with the ON/OFF schedule for the period |
@@ -27,10 +27,10 @@ Every tool except the benchmark generator asks for the expected effect of ON:
 
 ## Significance rule
 
-- Two-tailed test: significant when p < 0.10. Alternative hypothesis: ON is different from OFF. The expected effect only changes the sign of the simulated gain.
-- Single-tailed test: significant when p < 0.05. Alternative hypothesis in the expected direction: ON > OFF for an increase, ON < OFF for a decrease. A result in the opposite direction never passes.
+- Two-tailed test: significant when p ≤ 0.10. Alternative hypothesis: ON is different from OFF. The expected effect only changes the sign of the simulated gain.
+- Single-tailed test: significant when p ≤ 0.05. Alternative hypothesis in the expected direction: ON > OFF for an increase, ON < OFF for a decrease. A result in the opposite direction never passes.
 
-Both rules use the same critical value (|z| ≥ 1.645).
+Both rules use the same critical value (|z| ≥ 1.645). The two-tailed test is the default because the gain is a continuous value that can be negative. The p-value is rounded to 3 decimals before the comparison, so p = 0.100 counts as significant in the two-tailed test.
 
 ## Simulator assumptions
 

@@ -55,7 +55,8 @@
   }
 
   // ---------- Common settings ----------
-  // Two-tailed: significant when p < 0.10. Single-tailed: p < 0.05. Same critical value (|z| >= 1.645).
+  // Two-tailed: significant when p <= 0.10. Single-tailed: p <= 0.05. Same critical value (|z| >= 1.645).
+  // p is rounded to 3 decimals before the comparison, so a p of 0.100 counts as significant in the two-tailed test.
   function testSettings(testType) {
     var two = testType !== "Single-Tailed";
     return { ttype: two ? 2 : 1, alpha: two ? 0.1 : 0.05, label: two ? "two-tailed" : "single-tailed" };
@@ -128,7 +129,7 @@
       for (var y = 0; y < GRID_GAINS.length; y++) {
         var r = scenarioZ(kind, b.calls, SPLITS[x], b.base, b.std, 1 + sign * GRID_GAINS[y] / 100);
         var pv = round((1 - normCdf(r.z)) * s.ttype, 3);
-        var sig = pv < s.alpha;
+        var sig = pv <= s.alpha;
         if (sig) count++;
         cells.push({ gain: sign * GRID_GAINS[y], p: pv, z: round(r.z, 3), se: round(r.se, seDigits), significant: sig });
       }
@@ -137,9 +138,9 @@
     var total = SPLITS.length * GRID_GAINS.length;
     var summary = "Results for " + s.label + " test" + (s.ttype === 1 ? " (H1: " + directionText(sign) + ")" : "") + ": " +
       count + " of " + total + " scenarios significant for " + Math.trunc(b.calls) + " calls and " + b.baseText +
-      " with pvalue < " + s.alpha + ".";
+      " with pvalue <= " + s.alpha + ".";
     return {
-      ok: true, type: "grid", summary: summary,
+      ok: true, type: "grid", summary: summary, alpha: s.alpha, seDigits: seDigits,
       gainLabels: GRID_GAINS.map(function (g) { return signed(g, sign); }),
       rows: rows
     };
@@ -161,13 +162,13 @@
     for (var x = 0; x < SPLITS.length; x++) {
       var r = scenarioZ(kind, b.calls, SPLITS[x], b.base, b.std, factor);
       var pv = round((1 - normCdf(r.z)) * s.ttype, 3);
-      rows.push({ scenario: SPLIT_LABELS[x], se: round(r.se, seDigits), z: round(r.z, 3), p: pv, significant: pv < s.alpha });
+      rows.push({ scenario: SPLIT_LABELS[x], se: round(r.se, seDigits), z: round(r.z, 3), p: pv, significant: pv <= s.alpha });
     }
     var count = rows.filter(function (r) { return r.significant; }).length;
     var summary = "Results for " + s.label + " test" + (s.ttype === 1 ? " (H1: " + directionText(sign) + ")" : "") + ": " +
       count + " of " + rows.length + " scenarios significant for " + Math.trunc(b.calls) + " calls, " + b.baseText +
-      " and estimated gain of " + gainLabel + " with pvalue < " + s.alpha + ".";
-    return { ok: true, type: "list", summary: summary, columns: ["Split", "Standard Error", "Z-score", "pValue"], rows: rows };
+      " and estimated gain of " + gainLabel + " with pvalue <= " + s.alpha + ".";
+    return { ok: true, type: "list", summary: summary, alpha: s.alpha, columns: ["Split", "Standard Error", "Z-score", "pValue"], rows: rows };
   }
 
   // ---------- Validators ----------
@@ -180,7 +181,7 @@
 
   function validationResult(z, s, sign) {
     var pv = pValue(z, s.ttype, sign);
-    var pass = pv < s.alpha;
+    var pass = pv <= s.alpha;
     var label = s.label + (s.ttype === 1 ? " (H1: " + directionText(sign) + ")" : "");
     return {
       ok: true, p: pv, z: z, pass: pass,

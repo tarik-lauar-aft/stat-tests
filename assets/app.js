@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  var TEST_TYPE = { name: "testType", label: "Test type", type: "select", options: [["Two-Tailed", "Two-tailed (p < 0.10)"], ["Single-Tailed", "Single-tailed, in the expected direction (p < 0.05)"]] };
+  var TEST_TYPE = { name: "testType", label: "Test type", type: "select", options: [["Two-Tailed", "Two-tailed (p ≤ 0.10)"], ["Single-Tailed", "Single-tailed, in the expected direction (p ≤ 0.05)"]] };
   var DIRECTION = {
     name: "direction", label: "Expected effect of ON", type: "select",
     options: [["increase", "Increase (e.g. sales, revenue)"], ["decrease", "Decrease (e.g. cancellations, ARPU loss)"]],
@@ -12,7 +12,7 @@
   var TOOLS = [
     {
       id: "binary-simulator", title: "Binary simulator without gain estimate", kind: "sim",
-      desc: "Checks a new queue's viability without a gain estimate. Sensitivity table of p-values: ON share of the traffic (80% to 50%) by gain (1% to 6%, in steps of 0.5%).",
+      desc: "Checks a new queue's viability without a gain estimate. Sensitivity tables of p-value, z-score and standard error: ON share of the traffic (80% to 50%) by gain (1% to 6%, in steps of 0.5%).",
       fields: [{ name: "calls", label: "Call volume", ph: "e.g. 20,000" }, { name: "cr", label: "Conversion rate (CR), current/OFF", ph: "e.g. 5%" }, DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.sensitivityBinary(v); }
     },
@@ -30,7 +30,7 @@
     },
     {
       id: "continuous-simulator", title: "Continuous simulator without gain estimate", kind: "sim",
-      desc: "Same as the binary simulator, for a continuous metric such as revenue per call. Sensitivity table of p-values: ON share of the traffic (80% to 50%) by gain (1% to 6%, in steps of 0.5%).",
+      desc: "Same as the binary simulator, for a continuous metric such as revenue per call. Sensitivity tables of p-value, z-score and standard error: ON share of the traffic (80% to 50%) by gain (1% to 6%, in steps of 0.5%).",
       fields: [{ name: "calls", label: "Call volume", ph: "e.g. 20,000" }, { name: "revCall", label: "Revenue per call, current/OFF", ph: "e.g. 50" }, { name: "stdRevCall", label: "Std dev of revenue per call", ph: "e.g. 120" }, DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.sensitivityContinuous(v); }
     },
@@ -148,16 +148,16 @@
     if (r.type === "grid") renderGrid(out, r);
     else {
       var tb = table(r.columns, r.rows.map(function (x) { return [x.scenario, x.se, x.z, x.p]; }));
-      Array.prototype.forEach.call(tb.querySelectorAll("tbody tr"), function (tr, i) { if (r.rows[i].significant) tr.className = "sig"; });
+      Array.prototype.forEach.call(tb.querySelectorAll("tbody tr"), function (tr, i) { tr.lastChild.className = r.rows[i].significant ? "sig" : "nsig"; });
       out.appendChild(tb);
-      out.appendChild(legend());
+      out.appendChild(legend(r.alpha));
     }
   }
 
-  // Sensitivity table: rows = ON share, columns = gain; each cell shows the p-value
-  function renderGrid(out, r) {
-    var wrap = el("div", { class: "grid-wrap" });
+  // Sensitivity tables: rows = ON share, columns = gain. Three tables: p-value (colored), z-score and standard error.
+  function gridTable(r, caption, value, colored) {
     var tb = el("table", { class: "grid" });
+    tb.appendChild(el("caption", null, caption));
     var thead = el("thead"), hr = el("tr");
     hr.appendChild(el("th", { class: "corner" }, "ON share ↓ · gain →"));
     r.gainLabels.forEach(function (g) { hr.appendChild(el("th", null, g)); });
@@ -167,42 +167,31 @@
       var tr = el("tr");
       tr.appendChild(el("th", { scope: "row" }, row.label));
       row.cells.forEach(function (c) {
-        var td = el("td", { class: c.significant ? "sig" : "", title: "z " + c.z + " · SE " + c.se }, c.p.toFixed(3));
-        tr.appendChild(td);
+        tr.appendChild(el("td", { class: colored ? (c.significant ? "sig" : "nsig") : "" }, value(c)));
       });
       tbody.appendChild(tr);
     });
     tb.appendChild(tbody);
+    var wrap = el("div", { class: "grid-wrap" });
     wrap.appendChild(tb);
-    out.appendChild(wrap);
-    out.appendChild(legend("Cells show the p-value. Hover a cell to see its z-score and standard error."));
+    return wrap;
   }
 
-  function legend(extra) {
+  function renderGrid(out, r) {
+    var digits = r.seDigits;
+    out.appendChild(gridTable(r, "p-value", function (c) { return c.p.toFixed(3); }, true));
+    out.appendChild(legend(r.alpha));
+    out.appendChild(gridTable(r, "z-score", function (c) { return c.z.toFixed(3); }, false));
+    out.appendChild(gridTable(r, "Standard error", function (c) { return c.se.toFixed(digits); }, false));
+  }
+
+  function legend(alpha) {
     var p = el("p", { class: "legend" });
-    p.appendChild(el("span", { class: "swatch" }));
-    p.appendChild(document.createTextNode(" significant" + (extra ? ". " + extra : "")));
+    p.appendChild(el("span", { class: "swatch sig" }));
+    p.appendChild(document.createTextNode(" p ≤ " + alpha + " (significant)   "));
+    p.appendChild(el("span", { class: "swatch nsig" }));
+    p.appendChild(document.createTextNode(" p > " + alpha + " (not significant)"));
     return p;
-  }
-
-  function renderVal(out, r) {
-    var box = el("div", { class: "verdict " + (r.pass ? "pass" : "fail") });
-    box.appendChild(el("strong", null, r.pass ? "Significant" : "Not significant"));
-    box.appendChild(el("span", null, "p-value " + r.p + " · z " + Stats.round(r.z, 3)));
-    out.appendChild(box);
-    out.appendChild(el("p", null, r.summary));
-  }
-
-  function renderBmk(out, r, fileName) {
-    if (!r.rows.length) { out.appendChild(el("p", { class: "error" }, "No block starts inside the planning period.")); return; }
-    var name = String(fileName || "").trim().replace(/[^A-Za-z0-9 _-]+/g, "_").replace(/_+/g, "_").replace(/^[_ ]+|[_ ]+$/g, "") || "benchmark_planning";
-    out.appendChild(el("h2", null, r.rows.length + " blocks (" + r.cycleType + ") from " + r.rows[0].startText + " to " + r.rows[r.rows.length - 1].endText + "."));
-    var btn = el("button", { type: "button" }, "Download " + name + ".xlsx");
-    btn.addEventListener("click", function () { downloadXlsx(r, name); });
-    out.appendChild(btn);
-    out.appendChild(el("h3", null, "Sample (first 20 rows)"));
-    out.appendChild(table(r.columns, r.rows.slice(0, 20).map(function (x) { return [x.startText, x.endText, x.benchmark ? "TRUE" : "FALSE", x.onOff]; })));
-    downloadXlsx(r, name);
   }
 
   // Dates go in as Excel serial numbers with a date format, so the browser's time zone cannot shift them.

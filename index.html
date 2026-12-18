@@ -23,8 +23,8 @@
         <summary>How significance is decided</summary>
         <ul>
           <li><strong>Expected effect:</strong> choose <em>Increase</em> when the metric should go up (sales, revenue) or <em>Decrease</em> when it should go down (cancellations, ARPU loss). It sets the sign of the simulated gain.</li>
-          <li><strong>Two-tailed test:</strong> significant when p &lt; 0.10. The alternative hypothesis is that ON is different from OFF.</li>
-          <li><strong>Single-tailed test:</strong> significant when p &lt; 0.05. The alternative hypothesis follows the expected effect: ON &gt; OFF for an increase, ON &lt; OFF for a decrease. A result in the opposite direction never passes.</li>
+          <li><strong>Two-tailed test:</strong> significant when p ≤ 0.10. The alternative hypothesis is that ON is different from OFF.</li>
+          <li><strong>Single-tailed test:</strong> significant when p ≤ 0.05. The alternative hypothesis follows the expected effect: ON &gt; OFF for an increase, ON &lt; OFF for a decrease. A result in the opposite direction never passes.</li>
           <li>Both rules use the same critical value: |z| ≥ 1.645.</li>
           <li>The simulators assume ON = OFF × (1 + gain), with a negative gain for a decrease. The continuous simulators use the same standard deviation for ON and OFF.</li>
           <li>The simulators show whether the <em>expected</em> difference would be significant. They are not a power analysis and do not give the probability of detecting the difference.</li>
