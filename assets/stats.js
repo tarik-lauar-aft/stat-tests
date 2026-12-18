@@ -61,37 +61,43 @@
     return { ttype: two ? 2 : 1, alpha: two ? 0.1 : 0.05, label: two ? "two-tailed" : "single-tailed" };
   }
 
+  // Direction of the expected effect.
+  // "increase": the metric should go up with ON (sales, revenue). Single-tailed H1: ON > OFF.
+  // "decrease": the metric should go down with ON (cancellations, ARPU loss). Single-tailed H1: ON < OFF.
+  function direction(d) { return d === "decrease" ? -1 : 1; }
+  function directionText(sign) { return sign < 0 ? "ON < OFF" : "ON > OFF"; }
+
   var SPLITS = [0.8, 0.7, 0.6, 0.5];
-  var SPLIT_LABELS = ["80/20", "70/30", "60/40", "50/50"];
-  var GAINS = [1.02, 1.025, 1.03, 1.035, 1.04, 1.045, 1.05, 1.055, 1.06];
-  var GAIN_LABELS = ["2%", "2.5%", "3%", "3.5%", "4%", "4.5%", "5%", "5.5%", "6%"];
+  var SPLIT_LABELS = ["80% ON / 20% OFF", "70% ON / 30% OFF", "60% ON / 40% OFF", "50% ON / 50% OFF"];
+  // Sensitivity grid: gains from 1% to 6% in steps of 0.5% (sign set by the direction)
+  var GRID_GAINS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
 
   function invalid(msg) { return { ok: false, error: msg }; }
 
   // ---------- Simulators ----------
   // kind: "binary" (base = conversion rate, 0-1) or "continuous" (base = revenue per call, std = its std dev)
-  function scenarioZ(kind, calls, split, base, std, gain) {
+  // factor: ON = OFF x factor (1.03 for +3%, 0.97 for -3%)
+  function scenarioZ(kind, calls, split, base, std, factor) {
     var se;
     if (kind === "binary") {
       var off = 1 - split;
-      var psp = (calls * split * (base * gain) + (calls * off) * base) / calls;
+      var psp = (calls * split * (base * factor) + (calls * off) * base) / calls;
       se = Math.sqrt(psp * (1 - psp) * ((1 / (calls * split)) + (1 / (calls * off))));
     } else {
       var on = calls * split;
       var offCalls = calls - on;
       se = Math.sqrt((std * std) / on + (std * std) / offCalls);
     }
-    var z = Math.abs((base * gain) - base) / se;
+    // The simulated effect always goes in the expected direction, so |z| is the z in that direction.
+    var z = Math.abs((base * factor) - base) / se;
     return { se: se, z: z };
   }
 
-  function simulate(kind, input) {
+  function readBase(kind, input) {
     var calls = parseVolume(input.calls);
-    var s = testSettings(input.testType);
     var base, std = 0, baseText;
     if (kind === "binary") {
-      var cr = parsePercentText(input.cr);
-      base = cr.value / 100;
+      base = parsePercentText(input.cr).value / 100;
       baseText = round(base * 100, 2) + "% CR";
     } else {
       base = parseDecimal(input.revCall);
@@ -104,62 +110,81 @@
         : "Fill in call volume, revenue/call and std dev with positive numbers.");
     }
     if (kind === "binary" && base >= 1) return invalid("CR must be below 100%.");
+    return { ok: true, calls: calls, base: base, std: std, baseText: baseText };
+  }
 
-    var gains, gainLabels, gainText = null;
-    if (input.gain !== undefined) {
-      var g = parsePercentText(input.gain);
-      if (!(g.value > 0)) return invalid("Fill in the estimated gain with a positive number.");
-      gains = [1 + g.value / 100];
-      gainLabels = [g.text + "%"];
-      gainText = g.text;
-    } else {
-      gains = GAINS;
-      gainLabels = GAIN_LABELS;
-    }
+  function signed(g, sign) { return (sign < 0 ? "-" : "+") + g + "%"; }
 
+  // Without a gain estimate: sensitivity table, rows = ON share, columns = gain from 1% to 6% (or -1% to -6%)
+  function sensitivity(kind, input) {
+    var b = readBase(kind, input);
+    if (!b.ok) return b;
+    var s = testSettings(input.testType);
+    var sign = direction(input.direction);
     var seDigits = kind === "binary" ? 5 : 3;
+    var rows = [], count = 0;
+    for (var x = 0; x < SPLITS.length; x++) {
+      var cells = [];
+      for (var y = 0; y < GRID_GAINS.length; y++) {
+        var r = scenarioZ(kind, b.calls, SPLITS[x], b.base, b.std, 1 + sign * GRID_GAINS[y] / 100);
+        var pv = round((1 - normCdf(r.z)) * s.ttype, 3);
+        var sig = pv < s.alpha;
+        if (sig) count++;
+        cells.push({ gain: sign * GRID_GAINS[y], p: pv, z: round(r.z, 3), se: round(r.se, seDigits), significant: sig });
+      }
+      rows.push({ split: SPLITS[x], label: SPLIT_LABELS[x], cells: cells });
+    }
+    var total = SPLITS.length * GRID_GAINS.length;
+    var summary = "Results for " + s.label + " test" + (s.ttype === 1 ? " (H1: " + directionText(sign) + ")" : "") + ": " +
+      count + " of " + total + " scenarios significant for " + Math.trunc(b.calls) + " calls and " + b.baseText +
+      " with pvalue < " + s.alpha + ".";
+    return {
+      ok: true, type: "grid", summary: summary,
+      gainLabels: GRID_GAINS.map(function (g) { return signed(g, sign); }),
+      rows: rows
+    };
+  }
+
+  // With a gain estimate: one row per ON share for the gain informed
+  function simulateWithGain(kind, input) {
+    var b = readBase(kind, input);
+    if (!b.ok) return b;
+    var s = testSettings(input.testType);
+    var sign = direction(input.direction);
+    var g = parsePercentText(String(input.gain || "").replace(/^\s*[-+]/, ""));
+    if (!(g.value > 0)) return invalid("Fill in the estimated gain with a positive number. Use the direction field for decreases.");
+    if (kind === "binary" && sign < 0 && g.value >= 100) return invalid("A decrease must be smaller than 100%.");
+    var factor = 1 + sign * g.value / 100;
+    var seDigits = kind === "binary" ? 5 : 3;
+    var gainLabel = (sign < 0 ? "-" : "") + g.text + "%";
     var rows = [];
     for (var x = 0; x < SPLITS.length; x++) {
-      for (var y = 0; y < gains.length; y++) {
-        var r = scenarioZ(kind, calls, SPLITS[x], base, std, gains[y]);
-        var pv = round((1 - normCdf(r.z)) * s.ttype, 3);
-        if (pv < s.alpha) {
-          rows.push({
-            scenario: "Bmk:" + SPLIT_LABELS[x] + " @ " + gainLabels[y] + " gain",
-            se: round(r.se, seDigits),
-            z: round(r.z, 3),
-            p: pv
-          });
-        }
-      }
+      var r = scenarioZ(kind, b.calls, SPLITS[x], b.base, b.std, factor);
+      var pv = round((1 - normCdf(r.z)) * s.ttype, 3);
+      rows.push({ scenario: SPLIT_LABELS[x], se: round(r.se, seDigits), z: round(r.z, 3), p: pv, significant: pv < s.alpha });
     }
-
-    var summary;
-    if (gainText === null) {
-      summary = "Results for " + s.label + " test: " + rows.length + " available scenarios for " +
-        Math.trunc(calls) + " calls and " + baseText + " with pvalue < " + s.alpha + ".";
-    } else if (kind === "binary") {
-      summary = "Results for " + s.label + " test: " + rows.length + " available scenarios for " +
-        Math.trunc(calls) + " calls, " + baseText + " and estimated gain of " + gainText + "% with pvalue < " + s.alpha + ".";
-    } else {
-      summary = "Results for " + s.label + " test: " + rows.length + " available scenarios for " +
-        Math.trunc(calls) + " calls, " + baseText + " and " + gainText + "% estimated gain with pvalue < " + s.alpha + ".";
-    }
-    return { ok: true, summary: summary, columns: ["Scenario", "Standard Error", "Z-score", "pValue"], rows: rows };
+    var count = rows.filter(function (r) { return r.significant; }).length;
+    var summary = "Results for " + s.label + " test" + (s.ttype === 1 ? " (H1: " + directionText(sign) + ")" : "") + ": " +
+      count + " of " + rows.length + " scenarios significant for " + Math.trunc(b.calls) + " calls, " + b.baseText +
+      " and estimated gain of " + gainLabel + " with pvalue < " + s.alpha + ".";
+    return { ok: true, type: "list", summary: summary, columns: ["Split", "Standard Error", "Z-score", "pValue"], rows: rows };
   }
 
   // ---------- Validators ----------
-  function pValue(z, ttype) {
-    // Two-tailed: H1 ON != OFF. Single-tailed: H1 ON > OFF (a worse ON never passes).
-    return ttype === 2 ? round(2 * (1 - normCdf(Math.abs(z))), 3) : round(1 - normCdf(z), 3);
+  function pValue(z, ttype, sign) {
+    // Two-tailed: H1 ON != OFF.
+    // Single-tailed: H1 in the expected direction (ON > OFF for increase, ON < OFF for decrease);
+    // a result in the opposite direction never passes.
+    return ttype === 2 ? round(2 * (1 - normCdf(Math.abs(z))), 3) : round(1 - normCdf(sign * z), 3);
   }
 
-  function validationResult(z, s) {
-    var pv = pValue(z, s.ttype);
+  function validationResult(z, s, sign) {
+    var pv = pValue(z, s.ttype, sign);
     var pass = pv < s.alpha;
+    var label = s.label + (s.ttype === 1 ? " (H1: " + directionText(sign) + ")" : "");
     return {
       ok: true, p: pv, z: z, pass: pass,
-      summary: "Pvalue: " + pv + ". The conditions informed " + (pass ? "pass" : "fail") + " the " + s.label + " pvalue test."
+      summary: "Pvalue: " + pv + ". The conditions informed " + (pass ? "pass" : "fail") + " the " + label + " pvalue test."
     };
   }
 
@@ -172,7 +197,7 @@
     }
     var psp = ((onCalls * onCr) + (offCalls * offCr)) / (onCalls + offCalls);
     var se = Math.sqrt(psp * (1 - psp) * ((1 / onCalls) + (1 / offCalls)));
-    return validationResult((onCr - offCr) / se, s);
+    return validationResult((onCr - offCr) / se, s, direction(input.direction));
   }
 
   function validateContinuous(input) {
@@ -184,7 +209,7 @@
       return invalid("Fill in all fields with positive numbers.");
     }
     var se = Math.sqrt((onStd * onStd) / onCalls + (offStd * offStd) / offCalls);
-    return validationResult((onRev - offRev) / se, s);
+    return validationResult((onRev - offRev) / se, s, direction(input.direction));
   }
 
   // ---------- Benchmark planning generator ----------
@@ -292,8 +317,10 @@
   var api = {
     normCdf: normCdf, round: round,
     parseVolume: parseVolume, parsePercentText: parsePercentText, parseDecimal: parseDecimal,
-    simulateBinary: function (i) { return simulate("binary", i); },
-    simulateContinuous: function (i) { return simulate("continuous", i); },
+    sensitivityBinary: function (i) { return sensitivity("binary", i); },
+    sensitivityContinuous: function (i) { return sensitivity("continuous", i); },
+    simulateBinaryWithGain: function (i) { return simulateWithGain("binary", i); },
+    simulateContinuousWithGain: function (i) { return simulateWithGain("continuous", i); },
     validateBinary: validateBinary, validateContinuous: validateContinuous,
     benchmarkPlanning: benchmarkPlanning
   };

@@ -77,3 +77,21 @@ td { padding: 5px 12px; border-bottom: 1px solid #eef0f3; font-variant-numeric: 
   .field { grid-template-columns: 1fr; gap: 4px; }
   main { padding: 16px; }
 }
+
+/* Field help */
+.help { color: var(--muted); font-size: 12px; max-width: 340px; margin-top: -6px; }
+
+/* Significant results */
+tr.sig td { background: var(--pass-bg); color: var(--pass); font-weight: 600; }
+.legend { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--pass-bg); border: 1px solid var(--pass); vertical-align: -1px; }
+
+/* Sensitivity table */
+.grid-wrap { overflow-x: auto; }
+table.grid th, table.grid td { text-align: center; padding: 6px 9px; white-space: nowrap; }
+table.grid thead th { color: var(--ink); background: #eef1f5; }
+table.grid tbody th { text-align: left; color: var(--ink); font-weight: 600; background: #f3f5f8; border-bottom: 1px solid var(--line); }
+table.grid th.corner { text-align: left; color: var(--muted); font-weight: 500; font-size: 12px; }
+table.grid td { border: 1px solid #eef0f3; }
+table.grid td.sig { background: var(--pass-bg); color: var(--pass); font-weight: 600; }
+main { max-width: 1000px; }
