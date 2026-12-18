@@ -1,0 +1,58 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Continuous metric - pValue validator</title>
+        {% if ga_id %}
+        <!-- Google Analytics: only rendered when the GA_ID environment variable is set -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', '{{ ga_id }}');
+        </script>
+        {% endif %}
+        <link rel="stylesheet"  href="{{ url_for('static',filename='style.css') }}"/>
+        <h1>Continuous metric - pValue validator</h1>
+    </head>
+    <body>
+        <form id = "Conditions" class="grid" action="{{ url_for('result_cont_validation') }}" method="POST">
+            <label for = "Oncalls"> Insert On call volume </label>
+            <input type="text" name = "Oncalls" id = "Oncalls">
+            <br>
+            <br>
+            <label for = "Onrevcall"> Insert On revenue/call </label>
+            <input type="text" name = "Onrevcall" id = "Onrevcall">
+            <br>
+            <br>
+            <label for = "Onstdrevcall"> Insert On std dev from revenue/call </label>
+            <input type="text" name = "Onstdrevcall" id = "Onstdrevcall">
+            <br>
+            <br>
+            <label for = "Offcalls"> Insert Off call volume </label>
+            <input type="text" name = "Offcalls" id = "Offcalls">
+            <br>
+            <br>
+            <label for = "Offrevcall"> Insert Off revenue/call </label>
+            <input type="text" name = "Offrevcall" id = "Offrevcall">
+            <br>
+            <br>
+            <label for = "Offstdrevcall"> Insert Off std dev from revenue/call </label>
+            <input type="text" name = "Offstdrevcall" id = "Offstdrevcall">
+            <br>
+            <br>
+            <label for = "testtype"> Select between single-tailed or two-tailed test (The default is two-tailed) </label>
+            <select name = "testtype">
+                {% for each in dropdown_list %}
+                  <option value="{{each}}">{{each}}</option>
+                {% endfor %}
+            </select>
+            <br>
+            <br>
+            <input type="Submit" class = "file_submit" value="Run Test">
+        </form>
+        <form id = "BackHome" class="grid" action="{{ url_for('home') }}">
+            <input type="Submit" class = "file_submit2" value="Home">
+        </form>
+    </body>
+</html>

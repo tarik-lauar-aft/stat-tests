@@ -1,0 +1,41 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Stat Tests</title>
+        {% if ga_id %}
+        <!-- Google Analytics: only rendered when the GA_ID environment variable is set -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', '{{ ga_id }}');
+        </script>
+        {% endif %}
+        <link rel="stylesheet"  href="{{ url_for('static',filename='style.css') }}"/>
+        <h1>Stat Tests</h1>
+    </head>
+    <body>
+        <form id = "Option1" class="grid" action= "{{ url_for('home_bin_simulation') }}" method="POST">
+            <p> <input type="Submit" class = "file_submit" value="Binary simulator without gain estimate"> Use this option to check new queues viability without providing a gain estimate</p>
+        </form>
+        <form id = "Option6" class="grid" action= "{{ url_for('home_bin_simulation_withgain') }}" method="POST">
+            <p> <input type="Submit" class = "file_submit" value="Binary simulator with gain estimate"> Use this option to check new queues viability providing a gain estimate</p>
+        </form>
+        <form id = "Option2" class="grid" action="{{ url_for('home_bin_validation') }}" method="POST">
+            <p> <input type="Submit" class = "file_submit" value="Binary validator"> Use this option to check if an existent queue still holds the statistical significance</p>
+        </form>
+        <form id = "Option3" class="grid" action= "{{ url_for('home_cont_simulation') }}" method="POST">
+            <p> <input type="Submit" class = "file_submit" value="Continuous simulator without gain estimate"> Use this option to check new queues viability without providing a gain estimate</p>
+        </form>
+        <form id = "Option7" class="grid" action= "{{ url_for('home_cont_simulation_withgain') }}" method="POST">
+            <p> <input type="Submit" class = "file_submit" value="Continuous simulator with gain estimate"> Use this option to check new queues viability providing a gain estimate</p>
+        </form>
+        <form id = "Option4" class="grid" action= "{{ url_for('home_cont_validation') }}" method="POST">
+            <p> <input type="Submit" class = "file_submit" value="Continuous validator"> Use this option to check if an existent queue still holds the statistical significance</p>
+        </form>
+        <form id = "Option5" class="grid" action= "{{ url_for('home_bmk_generator') }}" method="POST">
+            <p> <input type="Submit" class = "file_submit" value="Benchmark planning generator"> Use to generate the benchmark planning for a given period</p>
+        </form>
+    </body>
+</html>

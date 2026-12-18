@@ -1,0 +1,46 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Binary metric with gain estimate - pValue simulator</title>
+        {% if ga_id %}
+        <!-- Google Analytics: only rendered when the GA_ID environment variable is set -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', '{{ ga_id }}');
+        </script>
+        {% endif %}
+        <link rel="stylesheet"  href="{{ url_for('static',filename='style.css') }}"/>
+        <h1>Binary metric with gain estimate - pValue simulator</h1>
+    </head>
+    <body>
+        <form id = "Conditions" class="grid" action="{{ url_for('result_bin_sim_withgain') }}" method="POST">
+            <label for = "calls"> Insert call volume </label>
+            <input type="text" name = "calls" id = "calls">
+            <br>
+            <br>
+            <label for = "offcr"> Insert CR (With % sign) </label>
+            <input type="text" name = "offcr" id = "offcr">
+            <br>
+            <br>
+            <label for = "gain"> Insert estimated gain (With % sign) </label>
+            <input type="text" name = "gain" id = "gain">
+            <br>
+            <br>
+            <label for = "testtype"> Select between single-tailed or two-tailed test (The default is two-tailed) </label>
+            <select name = "testtype">
+                {% for each in dropdown_list %}
+                  <option value="{{each}}">{{each}}</option>
+                {% endfor %}
+            </select>
+            <br>
+            <br>
+            <input type="Submit" class = "file_submit" value="Run Test">
+        </form>
+        <form id = "BackHome" class="grid" action="{{ url_for('home') }}">
+            <input type="Submit" class = "file_submit2" value="Home">
+        </form>
+    </body>
+</html>

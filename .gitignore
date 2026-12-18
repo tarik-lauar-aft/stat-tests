@@ -1,0 +1,11 @@
+# Generated benchmark plannings and any spreadsheet: they may contain client data and must never be committed
+*.xlsx
+*.xls
+*.csv
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.env

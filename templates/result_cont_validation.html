@@ -1,0 +1,30 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        <title>Continuous metric - pValue validator</title>
+        {% if ga_id %}
+        <!-- Google Analytics: only rendered when the GA_ID environment variable is set -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id={{ ga_id }}"></script>
+        <script>
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', '{{ ga_id }}');
+        </script>
+        {% endif %}
+        <link rel="stylesheet"  href="{{ url_for('static',filename='style.css') }}"/>
+        <h1>Continuous metric - pValue validator</h1>
+    </head>
+    <body>
+        {% if valid_summary %}
+        <h2> {{valid_summary}} </h2>
+        {% endif %}
+
+        <form id = "Conditions" class="grid2" action="{{ url_for('home_cont_validation') }}">
+            <input type="Submit" class = "file_submit2" value="Erase">
+        </form>
+        <form id = "BackHome" class="grid" action="{{ url_for('home') }}">
+            <input type="Submit" class = "file_submit2" value="Home">
+        </form>
+    </body>
+</html>
