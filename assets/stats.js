@@ -66,7 +66,6 @@
   // "increase": the metric should go up with ON (sales, revenue). Single-tailed H1: ON > OFF.
   // "decrease": the metric should go down with ON (cancellations, ARPU loss). Single-tailed H1: ON < OFF.
   function direction(d) { return d === "decrease" ? -1 : 1; }
-  function directionText(sign) { return sign < 0 ? "ON < OFF" : "ON > OFF"; }
 
   var SPLITS = [0.8, 0.7, 0.6, 0.5];
   var SPLIT_LABELS = ["80% ON / 20% OFF", "70% ON / 30% OFF", "60% ON / 40% OFF", "50% ON / 50% OFF"];
@@ -136,7 +135,7 @@
       rows.push({ split: SPLITS[x], label: SPLIT_LABELS[x], cells: cells });
     }
     var total = SPLITS.length * GRID_GAINS.length;
-    var summary = "Results for " + s.label + " test" + (s.ttype === 1 ? " (H1: " + directionText(sign) + ")" : "") + ": " +
+    var summary = "Results for " + s.label + " test: " +
       count + " of " + total + " scenarios significant for " + Math.trunc(b.calls) + " calls and " + b.baseText +
       " with pvalue <= " + s.alpha + ".";
     return {
@@ -165,7 +164,7 @@
       rows.push({ scenario: SPLIT_LABELS[x], se: round(r.se, seDigits), z: round(r.z, 3), p: pv, significant: pv <= s.alpha });
     }
     var count = rows.filter(function (r) { return r.significant; }).length;
-    var summary = "Results for " + s.label + " test" + (s.ttype === 1 ? " (H1: " + directionText(sign) + ")" : "") + ": " +
+    var summary = "Results for " + s.label + " test: " +
       count + " of " + rows.length + " scenarios significant for " + Math.trunc(b.calls) + " calls, " + b.baseText +
       " and estimated gain of " + gainLabel + " with pvalue <= " + s.alpha + ".";
     return { ok: true, type: "list", summary: summary, alpha: s.alpha, columns: ["Split", "Standard Error", "Z-score", "pValue"], rows: rows };
@@ -182,7 +181,7 @@
   function validationResult(z, s, sign) {
     var pv = pValue(z, s.ttype, sign);
     var pass = pv <= s.alpha;
-    var label = s.label + (s.ttype === 1 ? " (H1: " + directionText(sign) + ")" : "");
+    var label = s.label;
     return {
       ok: true, p: pv, z: z, pass: pass,
       summary: "Pvalue: " + pv + ". The conditions informed " + (pass ? "pass" : "fail") + " the " + label + " pvalue test."
