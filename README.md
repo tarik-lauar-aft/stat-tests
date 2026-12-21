@@ -13,7 +13,7 @@ Everything runs in the browser, in plain JavaScript. There is no server: the num
 | Binary simulator without gain estimate | Call volume, conversion rate (CR), expected effect | Three sensitivity tables (p-value, z-score, standard error): rows are the ON share (80%, 70%, 60%, 50%), columns are the gain from 1% to 6% in steps of 0.5% (or -1% to -6% for a decrease). p-value cells are green when significant and red when not |
 | Binary simulator with gain estimate | Call volume, CR, expected effect, expected gain | The p-value of each ON share for that gain, in green when significant and red when not |
 | Binary validator | ON and OFF call volume and CR, expected effect | Whether an existing queue's ON vs. OFF difference is significant (two-proportion z-test, pooled standard error) |
-| Binary period comparison | Two periods (pre, post) or three (pre, during, post); volume and CR per period; expected effect | Whether the conversion rate changed between periods |
+| Binary period comparison | Two periods (pre, post) or three (pre, during, post); volume and CR per period | Whether the difference in conversion rate between periods is significant, in either direction (two-tailed only) |
 | Continuous simulator without gain estimate | Call volume, revenue per call, standard deviation of revenue per call, expected effect | Same sensitivity tables as the binary simulator, for a continuous metric |
 | Continuous simulator with gain estimate | The above plus expected gain | Same as the binary simulator with gain, for a continuous metric |
 | Continuous validator | ON and OFF call volume, revenue per call and its standard deviation, expected effect | Whether the ON vs. OFF difference in means is significant (z-test, unpooled standard error) |
@@ -22,7 +22,7 @@ Everything runs in the browser, in plain JavaScript. There is no server: the num
 
 ## Expected effect
 
-Every tool except the benchmark generator asks for the expected effect of ON:
+The simulators and validators ask for the expected effect of ON (the period comparison and the benchmark generator do not):
 
 - **Increase**: the metric should go up (sales, revenue). Simulated gains are positive (+1% to +6%).
 - **Decrease**: the metric should go down (cancellations, ARPU loss in retention). Simulated gains are negative (-1% to -6%).
@@ -42,6 +42,7 @@ Both rules use the same critical value (|z| ≥ 1.645). The two-tailed test is t
 
 ## Period comparison
 
+- Always two-tailed (p ≤ 0.10), with no expected direction or single-tailed option: the test shows whether the difference between periods is significant, whichever way the metric moved.
 - Each estimate is the change between two periods (for example post − pre) for the same metric.
 - Pre and post gives one comparison. Pre, during and post gives three: during vs pre, post vs pre and post vs during. Each is tested on its own, with no correction for multiple comparisons.
 - There is no control group, so this is not a diff-in-diff: changes caused by anything else between the periods (seasonality, call mix) are not removed.

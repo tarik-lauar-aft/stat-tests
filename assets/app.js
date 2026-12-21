@@ -12,11 +12,6 @@
     options: [["increase", "Increase (sales, revenue)"], ["decrease", "Decrease (cancellations, ARPU loss)"]],
     help: "Sets the sign of the gain and the side of the single-tailed test."
   };
-  var DIRECTION_PERIODS = {
-    name: "direction", label: "Expected change", type: "select",
-    options: [["increase", "Increase (sales, revenue)"], ["decrease", "Decrease (cancellations, ARPU loss)"]],
-    help: "Sets the side of the single-tailed test: the later period above or below the earlier one."
-  };
   function num(name, label, ph) { return { name: name, label: label, ph: ph }; }
   // Percentage field: the % sign is shown inside the box, so only the number is typed
   function pct(name, label, ph) { return { name: name, label: label, ph: ph, pct: true }; }
@@ -54,9 +49,9 @@
     {
       id: "binary-periods", group: "binary", short: "Period comparison",
       title: "Binary period comparison", kind: "did",
-      desc: "Did the conversion rate change between periods? Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
+      desc: "Is the difference in conversion rate between periods significant, in either direction? Two-tailed test, p ≤ 0.10. Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5", true]],
-      fields: [PERIODS_FIELD, DIRECTION_PERIODS, TEST_TYPE],
+      fields: [PERIODS_FIELD],
       run: function (v) { return Stats.comparePeriodsBinary(v); }
     },
     {
@@ -83,9 +78,9 @@
     {
       id: "continuous-periods", group: "continuous", short: "Period comparison",
       title: "Continuous period comparison", kind: "did",
-      desc: "Did the mean change between periods? Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
+      desc: "Is the difference in the mean between periods significant, in either direction? Two-tailed test, p ≤ 0.10. Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Mean", "Mean", "50"], ["Std", "Std dev", "120"]],
-      fields: [PERIODS_FIELD, DIRECTION_PERIODS, TEST_TYPE],
+      fields: [PERIODS_FIELD],
       run: function (v) { return Stats.comparePeriodsContinuous(v); }
     },
     {

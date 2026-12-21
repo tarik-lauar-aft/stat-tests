@@ -215,13 +215,14 @@
   // periods: 2 (pre, post) or 3 (pre, during, post). With 3 periods there are three comparisons:
   // during vs pre, post vs pre and post vs during, each a separate z-test (no multiple-comparison correction).
   // There is no control group, so changes caused by anything else between the periods are not removed.
+  // Always two-tailed (p <= 0.10): the question is whether the periods differ, in either direction.
   // The periods are treated as independent samples; the variance of each mean is p(1-p)/n (binary) or sd^2/n (continuous).
   var PERIODS = { 2: ["Pre", "Post"], 3: ["Pre", "During", "Post"] };
   var PAIRS = { 2: [["Post", "Pre"]], 3: [["During", "Pre"], ["Post", "Pre"], ["Post", "During"]] };
 
   function periodCompare(kind, input) {
-    var s = testSettings(input.testType);
-    var sign = direction(input.direction);
+    var s = testSettings("Two-Tailed");
+    var sign = 1;
     var nPeriods = String(input.periods) === "3" ? 3 : 2;
     var periods = PERIODS[nPeriods];
     var cells = {};

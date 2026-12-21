@@ -34,7 +34,7 @@
           <dt>Simulators</dt>
           <dd>They assume ON = OFF × (1 + gain), and the continuous ones use the same standard deviation for ON and OFF. They show whether the expected difference would be significant; they are not a power analysis.</dd>
           <dt>Period comparison</dt>
-          <dd>Each comparison is the change between two periods, such as post − pre. With three periods there are three comparisons (during vs pre, post vs pre, post vs during), each tested on its own with no correction for multiple comparisons. There is no control group, so changes caused by anything else between the periods (seasonality, call mix) are not removed. The periods are treated as independent samples.</dd>
+          <dd>Always two-tailed (p ≤ 0.10), with no expected direction: it shows whether the difference between periods is significant, whichever way the metric moved. Each comparison is the change between two periods, such as post − pre. With three periods there are three comparisons (during vs pre, post vs pre, post vs during), each tested on its own with no correction for multiple comparisons. There is no control group, so changes caused by anything else between the periods (seasonality, call mix) are not removed. The periods are treated as independent samples.</dd>
           <dt>Rounding</dt>
           <dd>The p-value is rounded to 3 decimals before the comparison, so p = 0.100 passes the two-tailed test.</dd>
         </dl>
