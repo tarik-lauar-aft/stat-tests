@@ -15,6 +15,9 @@
   function num(name, label, ph) { return { name: name, label: label, ph: ph }; }
   // Percentage field: the % sign is shown inside the box, so only the number is typed
   function pct(name, label, ph) { return { name: name, label: label, ph: ph, pct: true }; }
+  // Signed percentage: accepts a minus sign, so it uses the text keyboard on phones (the decimal pad has no minus key)
+  var SIGNED_GAIN = { name: "gain", label: "Expected gain", ph: "4 or −4", pct: true, signed: true,
+    help: "Positive for an increase (sales, revenue), negative for a decrease (cancellations, ARPU loss)." };
   var PERIODS_FIELD = { name: "periods", label: "Periods", type: "select", layout: true,
     options: [["2", "Pre and post"], ["3", "Pre, during and post"]] };
 
@@ -36,7 +39,7 @@
       id: "binary-simulator-gain", ref: "simulators", group: "binary", short: "Simulator with gain estimate",
       title: "Binary simulator with gain estimate", kind: "sim",
       desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
-      fields: [num("calls", "Call volume", "20,000"), pct("cr", "Conversion rate, current (OFF)", "5"), DIRECTION, pct("gain", "Expected gain, without sign", "4"), TEST_TYPE],
+      fields: [num("calls", "Call volume", "20,000"), pct("cr", "Conversion rate, current (OFF)", "5"), SIGNED_GAIN, TEST_TYPE],
       run: function (v) { return Stats.simulateBinaryWithGain(v); }
     },
     {
@@ -65,7 +68,7 @@
       id: "continuous-simulator-gain", ref: "simulators", group: "continuous", short: "Simulator with gain estimate",
       title: "Continuous simulator with gain estimate", kind: "sim",
       desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
-      fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), DIRECTION, pct("gain", "Expected gain, without sign", "4"), TEST_TYPE],
+      fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), SIGNED_GAIN, TEST_TYPE],
       run: function (v) { return Stats.simulateContinuousWithGain(v); }
     },
     {
@@ -156,7 +159,7 @@
     } else if (f.type) {
       input = el("input", { id: id, name: f.name, type: f.type });
     } else {
-      input = textInput(id, f.name, f.ph, f.pct, !f.text);
+      input = textInput(id, f.name, f.ph, f.pct, !f.text && !f.signed);
     }
     return input;
   }

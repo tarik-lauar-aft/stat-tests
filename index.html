@@ -47,7 +47,8 @@
           <h2>Expected effect</h2>
           <dl>
             <dt>Increase or decrease</dt>
-            <dd>Increase when the metric should go up with ON (sales, revenue). Decrease when it should go down (cancellations, ARPU loss). In the simulators it sets the sign of the simulated gain; in the single-tailed test it sets the side being tested. In the two-tailed validators it changes nothing.</dd>
+            <dd>Increase when the metric should go up with ON (sales, revenue). Decrease when it should go down (cancellations, ARPU loss).</dd>
+            <dd>In the simulators without a gain estimate it sets the sign of the gains in the table (+1% to +6% or −1% to −6%). In the simulators with a gain estimate there is no such field: the sign of the gain you type sets it (−4 for a decrease). In the validators it only matters for the single-tailed test, where it sets the side being tested; in the two-tailed test it changes nothing.</dd>
           </dl>
         </section>
         <section id="m-simulators">

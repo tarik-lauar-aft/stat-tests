@@ -13,7 +13,7 @@ Everything runs in the browser, in plain JavaScript. There is no server: the num
 | Tool | Inputs | What it answers |
 |---|---|---|
 | Binary simulator without gain estimate | Call volume, conversion rate (CR), expected effect | Three sensitivity tables (p-value, z-score, standard error): rows are the ON share (80%, 70%, 60%, 50%), columns are the gain from 1% to 6% in steps of 0.5% (or -1% to -6% for a decrease). p-value cells are green when significant and red when not |
-| Binary simulator with gain estimate | Call volume, CR, expected effect, expected gain | The p-value of each ON share for that gain, in green when significant and red when not |
+| Binary simulator with gain estimate | Call volume, CR, expected gain (negative for a decrease) | The p-value of each ON share for that gain, in green when significant and red when not |
 | Binary validator | ON and OFF call volume and CR, expected effect | Whether an existing queue's ON vs. OFF difference is significant (two-proportion z-test, pooled standard error) |
 | Binary period comparison | Two periods (pre, post) or three (pre, during, post); volume and CR per period | Whether the difference in conversion rate between periods is significant, in either direction (two-tailed only) |
 | Continuous simulator without gain estimate | Call volume, revenue per call, standard deviation of revenue per call, expected effect | Same sensitivity tables as the binary simulator, for a continuous metric |
@@ -24,7 +24,7 @@ Everything runs in the browser, in plain JavaScript. There is no server: the num
 
 ## Expected effect
 
-The simulators and validators ask for the expected effect of ON (the period comparison and the benchmark generator do not):
+The simulators without a gain estimate and the validators ask for the expected effect of ON. The simulators with a gain estimate take it from the sign of the gain typed (−4 for a decrease). The period comparison and the benchmark generator do not use it:
 
 - **Increase**: the metric should go up (sales, revenue). Simulated gains are positive (+1% to +6%).
 - **Decrease**: the metric should go down (cancellations, ARPU loss in retention). Simulated gains are negative (-1% to -6%).

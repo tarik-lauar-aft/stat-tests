@@ -146,14 +146,16 @@
     };
   }
 
-  // With a gain estimate: one row per ON share for the gain informed
+  // With a gain estimate: one row per ON share for the gain informed.
+  // The sign of the gain sets the direction: a negative gain is a decrease (cancellations, ARPU loss).
   function simulateWithGain(kind, input) {
     var b = readBase(kind, input);
     if (!b.ok) return b;
     var s = testSettings(input.testType);
-    var sign = direction(input.direction);
-    var g = parsePercentText(String(input.gain || "").replace(/^\s*[-+]/, ""));
-    if (!(g.value > 0)) return invalid("Fill in the estimated gain with a positive number. Use the direction field for decreases.");
+    var rawGain = String(input.gain || "").trim().replace(/^−/, "-");
+    var sign = /^-/.test(rawGain) ? -1 : 1;
+    var g = parsePercentText(rawGain.replace(/^[-+]\s*/, ""));
+    if (!(g.value > 0)) return invalid("Fill in the expected gain with a number other than zero. Use a negative number for a decrease.");
     if (kind === "binary" && sign < 0 && g.value >= 100) return invalid("A decrease must be smaller than 100%.");
     var factor = 1 + sign * g.value / 100;
     var seDigits = kind === "binary" ? 5 : 3;
