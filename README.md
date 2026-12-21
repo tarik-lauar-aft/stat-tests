@@ -4,6 +4,8 @@ Significance tests for ON/OFF (treatment vs. control) experiments on call queues
 
 **Live:** https://tariklruiz.github.io/stat-tests/
 
+The rules behind each result are on the site's methods page (`#methods`), and every tool links to its section.
+
 Everything runs in the browser, in plain JavaScript. There is no server: the numbers you type never leave the page.
 
 ## Tools

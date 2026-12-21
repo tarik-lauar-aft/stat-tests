@@ -43,11 +43,16 @@ h1 { font-size: 2rem; line-height: 1.15; font-weight: 700; letter-spacing: -0.02
 .entries a { font-weight: 600; font-size: 1.0625rem; }
 .entries p { margin: 0.2rem 0 0; color: var(--graphite); font-size: 0.9375rem; }
 
-.notes { border-top: 1px solid var(--ink); padding-top: 1rem; margin-top: 1rem; display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0 2rem; }
-.notes h2 { font-size: 1.0625rem; margin: 0; }
-.notes dl { margin: 0; max-width: var(--measure); }
-.notes dt { font-weight: 600; }
-.notes dd { margin: 0 0 0.9rem; color: var(--graphite); font-size: 0.9375rem; }
+/* Methods page */
+.masthead { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.methods-link { font-size: 0.875rem; }
+.methods section { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0 2rem; border-top: 1px solid var(--ink); padding: 1rem 0 1.25rem; scroll-margin-top: 1rem; }
+.methods h2 { font-size: 1.0625rem; margin: 0; }
+.methods dl { margin: 0; max-width: var(--measure); }
+.methods dt { font-weight: 600; }
+.methods dd { margin: 0 0 0.75rem; color: var(--graphite); font-size: 0.9375rem; }
+.methods section.current h2 { box-shadow: inset 3px 0 0 var(--ink); padding-left: 0.6rem; margin-left: -0.6rem; }
+.ref { font-size: 0.875rem; margin: 1rem 0 0; }
 
 /* Tool page */
 .crumbs { font-size: 0.875rem; color: var(--graphite); margin-bottom: 1.25rem; }
@@ -125,7 +130,7 @@ table.book.narrow { min-width: 20rem; }
 @media (max-width: 760px) {
   main { padding: 1.75rem 1rem 2.5rem; }
   h1 { font-size: 1.625rem; }
-  .group, .notes { grid-template-columns: 1fr; gap: 0.5rem; }
+  .group, .methods section { grid-template-columns: 1fr; gap: 0.5rem; }
   .field { grid-template-columns: 1fr; }
   .field label { padding-top: 0; }
   .actions { padding-left: 0; }

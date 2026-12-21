@@ -26,28 +26,28 @@
 
   var TOOLS = [
     {
-      id: "binary-simulator", group: "binary", short: "Simulator without gain estimate",
+      id: "binary-simulator", ref: "simulators", group: "binary", short: "Simulator without gain estimate",
       title: "Binary simulator without gain estimate", kind: "sim",
       desc: "Is a new queue viable? Sensitivity tables of p-value, z-score and standard error, by ON share (80% to 50%) and gain (1% to 6%, in steps of 0.5%).",
       fields: [num("calls", "Call volume", "20,000"), pct("cr", "Conversion rate, current (OFF)", "5"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.sensitivityBinary(v); }
     },
     {
-      id: "binary-simulator-gain", group: "binary", short: "Simulator with gain estimate",
+      id: "binary-simulator-gain", ref: "simulators", group: "binary", short: "Simulator with gain estimate",
       title: "Binary simulator with gain estimate", kind: "sim",
       desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
       fields: [num("calls", "Call volume", "20,000"), pct("cr", "Conversion rate, current (OFF)", "5"), DIRECTION, pct("gain", "Expected gain, without sign", "4"), TEST_TYPE],
       run: function (v) { return Stats.simulateBinaryWithGain(v); }
     },
     {
-      id: "binary-validator", group: "binary", short: "Validator",
+      id: "binary-validator", ref: "validators", group: "binary", short: "Validator",
       title: "Binary validator", kind: "val",
       desc: "Does an existing queue still hold significance? Two-proportion z-test with pooled standard error.",
       fields: [num("onCalls", "ON call volume", "80,000"), pct("onCr", "ON conversion rate", "5.4"), num("offCalls", "OFF call volume", "20,000"), pct("offCr", "OFF conversion rate", "5"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.validateBinary(v); }
     },
     {
-      id: "binary-periods", group: "binary", short: "Period comparison",
+      id: "binary-periods", ref: "periods", group: "binary", short: "Period comparison",
       title: "Binary period comparison", kind: "did",
       desc: "Is the difference in conversion rate between periods significant, in either direction? Two-tailed test, p ≤ 0.05. Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5", true]],
@@ -55,28 +55,28 @@
       run: function (v) { return Stats.comparePeriodsBinary(v); }
     },
     {
-      id: "continuous-simulator", group: "continuous", short: "Simulator without gain estimate",
+      id: "continuous-simulator", ref: "simulators", group: "continuous", short: "Simulator without gain estimate",
       title: "Continuous simulator without gain estimate", kind: "sim",
       desc: "Is a new queue viable? Sensitivity tables of p-value, z-score and standard error, by ON share (80% to 50%) and gain (1% to 6%, in steps of 0.5%).",
       fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.sensitivityContinuous(v); }
     },
     {
-      id: "continuous-simulator-gain", group: "continuous", short: "Simulator with gain estimate",
+      id: "continuous-simulator-gain", ref: "simulators", group: "continuous", short: "Simulator with gain estimate",
       title: "Continuous simulator with gain estimate", kind: "sim",
       desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
       fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), DIRECTION, pct("gain", "Expected gain, without sign", "4"), TEST_TYPE],
       run: function (v) { return Stats.simulateContinuousWithGain(v); }
     },
     {
-      id: "continuous-validator", group: "continuous", short: "Validator",
+      id: "continuous-validator", ref: "validators", group: "continuous", short: "Validator",
       title: "Continuous validator", kind: "val",
       desc: "Does an existing queue still hold significance? z-test for the difference in means, unpooled standard error.",
       fields: [num("onCalls", "ON call volume", "80,000"), num("onRevCall", "ON revenue per call", "51.3"), num("onStdRevCall", "ON std dev of revenue per call", "100"), num("offCalls", "OFF call volume", "20,000"), num("offRevCall", "OFF revenue per call", "50"), num("offStdRevCall", "OFF std dev of revenue per call", "105"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.validateContinuous(v); }
     },
     {
-      id: "continuous-periods", group: "continuous", short: "Period comparison",
+      id: "continuous-periods", ref: "periods", group: "continuous", short: "Period comparison",
       title: "Continuous period comparison", kind: "did",
       desc: "Is the difference in the mean between periods significant, in either direction? Two-tailed test, p ≤ 0.05. Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Mean", "Mean", "50"], ["Std", "Std dev", "120"]],
@@ -84,7 +84,7 @@
       run: function (v) { return Stats.comparePeriodsContinuous(v); }
     },
     {
-      id: "benchmark-planning", group: "planning", short: "Benchmark schedule generator",
+      id: "benchmark-planning", ref: "benchmark", group: "planning", short: "Benchmark schedule generator",
       title: "Benchmark schedule generator", kind: "bmk",
       desc: "The ON/OFF schedule for a period, as an Excel file. The end date is not included.",
       fields: [
@@ -225,6 +225,8 @@
     $("tool-group").textContent = "/ " + group.title;
     $("tool-title").textContent = t.title;
     $("tool-desc").textContent = t.desc;
+    $("tool-ref").setAttribute("href", "#methods/" + t.ref);
+    $("tool-ref").textContent = t.kind === "bmk" ? "How the schedule is built" : "How this test decides significance";
     document.title = t.title + " – Stat Tests";
     var form = $("tool-form");
     form.innerHTML = "";
@@ -397,14 +399,23 @@
   }
 
   // ---------- Routing (#tool-id) ----------
+  // Routes: #<tool-id>, #methods, #methods/<section>; anything else shows the index
   function route() {
     var id = location.hash.replace(/^#/, "");
+    var parts = id.split("/");
     var t = TOOLS.filter(function (x) { return x.id === id; })[0];
-    $("home").hidden = !!t;
+    var methods = parts[0] === "methods";
+    $("home").hidden = !!t || methods;
     $("tool").hidden = !t;
+    $("methods").hidden = !methods;
     if (t) showTool(t);
-    else { current = null; document.title = "Stat Tests"; }
-    window.scrollTo(0, 0);
+    else current = null;
+    if (methods) document.title = "How significance is decided – Stat Tests";
+    else if (!t) document.title = "Stat Tests";
+    var target = methods && parts[1] ? document.getElementById("m-" + parts[1]) : null;
+    Array.prototype.forEach.call(document.querySelectorAll(".methods section"), function (sec) { sec.classList.toggle("current", sec === target); });
+    if (target) target.scrollIntoView({ block: "start" });
+    else window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", route);
   route();
