@@ -26,7 +26,7 @@
         <h2 id="notes-title">How significance is decided</h2>
         <dl>
           <dt>Two-tailed test</dt>
-          <dd>The default. Significant when p ≤ 0.10. The gain is a continuous value that can be negative, so the alternative hypothesis is that ON is different from OFF.</dd>
+          <dd>The default in the simulators and validators. Significant when p ≤ 0.10. The gain is a continuous value that can be negative, so the alternative hypothesis is that ON is different from OFF.</dd>
           <dt>Single-tailed test</dt>
           <dd>Significant when p ≤ 0.05, testing only the expected direction: ON &gt; OFF for an increase, ON &lt; OFF for a decrease. A result in the opposite direction never passes. Both tests use the same critical value, |z| ≥ 1.645.</dd>
           <dt>Expected effect</dt>
@@ -34,9 +34,9 @@
           <dt>Simulators</dt>
           <dd>They assume ON = OFF × (1 + gain), and the continuous ones use the same standard deviation for ON and OFF. They show whether the expected difference would be significant; they are not a power analysis.</dd>
           <dt>Period comparison</dt>
-          <dd>Always two-tailed (p ≤ 0.10), with no expected direction: it shows whether the difference between periods is significant, whichever way the metric moved. Each comparison is the change between two periods, such as post − pre. With three periods there are three comparisons (during vs pre, post vs pre, post vs during), each tested on its own with no correction for multiple comparisons. There is no control group, so changes caused by anything else between the periods (seasonality, call mix) are not removed. The periods are treated as independent samples.</dd>
+          <dd>Always two-tailed at p ≤ 0.05, the standard threshold, because this is a different test from the ON/OFF tests and has no expected direction: it shows whether the difference between periods is significant, whichever way the metric moved. Each comparison is the change between two periods, such as post − pre. With three periods there are three comparisons (during vs pre, post vs pre, post vs during), each tested on its own with no correction for multiple comparisons. There is no control group, so changes caused by anything else between the periods (seasonality, call mix) are not removed. The periods are treated as independent samples.</dd>
           <dt>Rounding</dt>
-          <dd>The p-value is rounded to 3 decimals before the comparison, so p = 0.100 passes the two-tailed test.</dd>
+          <dd>The p-value is rounded to 3 decimals before the comparison, so p = 0.100 passes the two-tailed test of the simulators and validators, and p = 0.050 passes the period comparison.</dd>
         </dl>
       </section>
     </section>

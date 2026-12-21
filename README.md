@@ -29,7 +29,7 @@ The simulators and validators ask for the expected effect of ON (the period comp
 
 ## Significance rule
 
-- Two-tailed test: significant when p ≤ 0.10. Alternative hypothesis: ON is different from OFF. The expected effect only changes the sign of the simulated gain.
+- Two-tailed test (simulators and validators): significant when p ≤ 0.10. Alternative hypothesis: ON is different from OFF. The expected effect only changes the sign of the simulated gain.
 - Single-tailed test: significant when p ≤ 0.05. Alternative hypothesis in the expected direction: ON > OFF for an increase, ON < OFF for a decrease. A result in the opposite direction never passes.
 
 Both rules use the same critical value (|z| ≥ 1.645). The two-tailed test is the default because the gain is a continuous value that can be negative. The p-value is rounded to 3 decimals before the comparison, so p = 0.100 counts as significant in the two-tailed test.
@@ -42,7 +42,7 @@ Both rules use the same critical value (|z| ≥ 1.645). The two-tailed test is t
 
 ## Period comparison
 
-- Always two-tailed (p ≤ 0.10), with no expected direction or single-tailed option: the test shows whether the difference between periods is significant, whichever way the metric moved.
+- Always two-tailed at p ≤ 0.05 (|z| ≥ 1.96), with no expected direction or single-tailed option. This is a different test from the ON/OFF tests, so it uses the standard 0.05 and not their 0.10: the test shows whether the difference between periods is significant, whichever way the metric moved.
 - Each estimate is the change between two periods (for example post − pre) for the same metric.
 - Pre and post gives one comparison. Pre, during and post gives three: during vs pre, post vs pre and post vs during. Each is tested on its own, with no correction for multiple comparisons.
 - There is no control group, so this is not a diff-in-diff: changes caused by anything else between the periods (seasonality, call mix) are not removed.

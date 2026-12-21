@@ -49,7 +49,7 @@
     {
       id: "binary-periods", group: "binary", short: "Period comparison",
       title: "Binary period comparison", kind: "did",
-      desc: "Is the difference in conversion rate between periods significant, in either direction? Two-tailed test, p ≤ 0.10. Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
+      desc: "Is the difference in conversion rate between periods significant, in either direction? Two-tailed test, p ≤ 0.05. Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5", true]],
       fields: [PERIODS_FIELD],
       run: function (v) { return Stats.comparePeriodsBinary(v); }
@@ -78,7 +78,7 @@
     {
       id: "continuous-periods", group: "continuous", short: "Period comparison",
       title: "Continuous period comparison", kind: "did",
-      desc: "Is the difference in the mean between periods significant, in either direction? Two-tailed test, p ≤ 0.10. Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
+      desc: "Is the difference in the mean between periods significant, in either direction? Two-tailed test, p ≤ 0.05. Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Mean", "Mean", "50"], ["Std", "Std dev", "120"]],
       fields: [PERIODS_FIELD],
       run: function (v) { return Stats.comparePeriodsContinuous(v); }
