@@ -211,51 +211,67 @@
     return validationResult((onRev - offRev) / se, s, direction(input.direction));
   }
 
-  // ---------- Difference-in-differences ----------
-  // Two periods (pre, post) x two groups (ON, OFF). Estimate = (ON post - ON pre) - (OFF post - OFF pre).
-  // The four cells are treated as independent samples: SE = sqrt(sum of each cell's variance of the mean).
-  // Binary: variance of a proportion = p(1-p)/n. Continuous: sd^2/n.
-  function didResult(cells, est, se, s, sign, unit) {
-    var z = est / se;
-    var pv = pValue(z, s.ttype, sign);
-    var pass = pv <= s.alpha;
+  // ---------- Period comparison: before/after and difference-in-differences ----------
+  // groups: 1 (one group, simple difference between periods) or 2 (ON and OFF: difference-in-differences).
+  // periods: 2 (pre, post) or 3 (pre, during, post). With 3 periods there are three comparisons:
+  // during vs pre, post vs pre and post vs during, each a separate z-test (no multiple-comparison correction).
+  // Cells are treated as independent samples; the variance of each cell mean is p(1-p)/n (binary) or sd^2/n (continuous).
+  var PERIODS = { 2: ["Pre", "Post"], 3: ["Pre", "During", "Post"] };
+  var GROUP_KEYS = { 1: ["all"], 2: ["on", "off"] };
+  var PAIRS = { 2: [["Post", "Pre"]], 3: [["During", "Pre"], ["Post", "Pre"], ["Post", "During"]] };
+
+  function periodCompare(kind, input) {
+    var s = testSettings(input.testType);
+    var sign = direction(input.direction);
+    var nGroups = String(input.groups) === "1" ? 1 : 2;
+    var nPeriods = String(input.periods) === "3" ? 3 : 2;
+    var periods = PERIODS[nPeriods], groups = GROUP_KEYS[nGroups];
+    var cells = {};
+    for (var gi = 0; gi < groups.length; gi++) {
+      for (var pi = 0; pi < periods.length; pi++) {
+        var k = groups[gi] + periods[pi];
+        var n = parseVolume(input[k + "Calls"]);
+        var cell;
+        if (kind === "binary") {
+          var p = parsePercentText(input[k + "Cr"]).value / 100;
+          if (!(n > 0) || !(p > 0) || !(p < 1)) return invalid("Fill in volume and conversion rate for every cell with positive numbers. The conversion rate must be below 100%.");
+          cell = { n: n, mean: p, variance: p * (1 - p) / n };
+        } else {
+          var raw = String(input[k + "Mean"] == null ? "" : input[k + "Mean"]).trim();
+          var m = parseDecimal(raw), sd = parseDecimal(input[k + "Std"]);
+          if (!(n > 0) || raw === "" || !isFinite(m) || !(sd > 0)) return invalid("Fill in volume, mean and std dev for every cell. Volume and std dev must be positive; the mean can be negative.");
+          cell = { n: n, mean: m, sd: sd, variance: sd * sd / n };
+        }
+        cells[k] = cell;
+      }
+    }
+    var comparisons = PAIRS[nPeriods].map(function (pair) {
+      var later = pair[0], earlier = pair[1];
+      var est, variance;
+      if (nGroups === 1) {
+        est = cells["all" + later].mean - cells["all" + earlier].mean;
+        variance = cells["all" + later].variance + cells["all" + earlier].variance;
+      } else {
+        est = (cells["on" + later].mean - cells["on" + earlier].mean) - (cells["off" + later].mean - cells["off" + earlier].mean);
+        variance = cells["on" + later].variance + cells["on" + earlier].variance + cells["off" + later].variance + cells["off" + earlier].variance;
+      }
+      var se = Math.sqrt(variance);
+      var z = est / se;
+      var pv = pValue(z, s.ttype, sign);
+      return { label: later + " vs " + earlier.toLowerCase(), later: later, earlier: earlier, estimate: est, se: se, z: z, p: pv, pass: pv <= s.alpha };
+    });
+    var passed = comparisons.filter(function (c) { return c.pass; }).length;
+    var what = nGroups === 2 ? "diff-in-diff" : "before/after";
+    var summary = comparisons.length === 1
+      ? (comparisons[0].pass ? "Passes" : "Fails") + " the " + s.label + " test (p ≤ " + s.alpha + ")."
+      : passed + " of " + comparisons.length + " " + what + " comparisons pass the " + s.label + " test (p ≤ " + s.alpha + "). Each comparison is tested on its own, with no correction for multiple comparisons.";
+    var first = comparisons[0];
     return {
-      ok: true, p: pv, z: z, se: se, estimate: est, pass: pass, unit: unit, cells: cells,
-      summary: (pass ? "Passes" : "Fails") + " the " + s.label + " test (p ≤ " + s.alpha + ")."
+      ok: true, kind: what, groups: groups, periods: periods, cells: cells, comparisons: comparisons,
+      unit: kind === "binary" ? "pp" : "", alpha: s.alpha, summary: summary,
+      // single-comparison shortcuts (kept for the two-period case)
+      p: first.p, z: first.z, se: first.se, estimate: first.estimate, pass: first.pass
     };
-  }
-
-  function validateDidBinary(input) {
-    var s = testSettings(input.testType);
-    var keys = ["onPre", "onPost", "offPre", "offPost"];
-    var c = {};
-    for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      var n = parseVolume(input[k + "Calls"]);
-      var p = parsePercentText(input[k + "Cr"]).value / 100;
-      if (!(n > 0) || !(p > 0) || !(p < 1)) return invalid("Fill in volume and CR for all four cells (ON and OFF, pre and post) with positive numbers. CR must be below 100%.");
-      c[k] = { n: n, mean: p, variance: p * (1 - p) / n };
-    }
-    var est = (c.onPost.mean - c.onPre.mean) - (c.offPost.mean - c.offPre.mean);
-    var se = Math.sqrt(c.onPre.variance + c.onPost.variance + c.offPre.variance + c.offPost.variance);
-    return didResult(c, est, se, s, direction(input.direction), "pp");
-  }
-
-  function validateDidContinuous(input) {
-    var s = testSettings(input.testType);
-    var keys = ["onPre", "onPost", "offPre", "offPost"];
-    var c = {};
-    for (var i = 0; i < keys.length; i++) {
-      var k = keys[i];
-      var n = parseVolume(input[k + "Calls"]);
-      var m = parseDecimal(input[k + "Mean"]);
-      var sd = parseDecimal(input[k + "Std"]);
-      if (!(n > 0) || !isFinite(m) || input[k + "Mean"] === "" || !(sd > 0)) return invalid("Fill in volume, mean and std dev for all four cells (ON and OFF, pre and post). Volume and std dev must be positive.");
-      c[k] = { n: n, mean: m, sd: sd, variance: sd * sd / n };
-    }
-    var est = (c.onPost.mean - c.onPre.mean) - (c.offPost.mean - c.offPre.mean);
-    var se = Math.sqrt(c.onPre.variance + c.onPost.variance + c.offPre.variance + c.offPost.variance);
-    return didResult(c, est, se, s, direction(input.direction), "");
   }
 
   // ---------- Benchmark planning generator ----------
@@ -368,7 +384,8 @@
     simulateBinaryWithGain: function (i) { return simulateWithGain("binary", i); },
     simulateContinuousWithGain: function (i) { return simulateWithGain("continuous", i); },
     validateBinary: validateBinary, validateContinuous: validateContinuous,
-    validateDidBinary: validateDidBinary, validateDidContinuous: validateDidContinuous,
+    validateDidBinary: function (i) { return periodCompare("binary", i); },
+    validateDidContinuous: function (i) { return periodCompare("continuous", i); },
     benchmarkPlanning: benchmarkPlanning
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

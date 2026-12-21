@@ -13,6 +13,10 @@
     help: "Sets the sign of the gain and the side of the single-tailed test."
   };
   function num(name, label, ph) { return { name: name, label: label, ph: ph }; }
+  var GROUPS_FIELD = { name: "groups", label: "Groups", type: "select", layout: true,
+    options: [["1", "One group: before/after"], ["2", "ON and OFF: diff-in-diff"]] };
+  var PERIODS_FIELD = { name: "periods", label: "Periods", type: "select", layout: true,
+    options: [["2", "Pre and post"], ["3", "Pre, during and post"]] };
 
   var GROUPS = [
     { id: "binary", title: "Binary metrics", note: "Conversion rate, retention rate, any yes/no outcome per call" },
@@ -43,11 +47,11 @@
       run: function (v) { return Stats.validateBinary(v); }
     },
     {
-      id: "binary-did", group: "binary", short: "Diff-in-diff",
-      title: "Binary diff-in-diff", kind: "did",
-      desc: "Did ON change more than OFF between two periods? Compares the change in conversion rate of each group, before and after.",
+      id: "binary-did", group: "binary", short: "Before/after and diff-in-diff",
+      title: "Binary before/after and diff-in-diff", kind: "did",
+      desc: "Did the conversion rate change between periods? One group compares the periods directly; ON and OFF compares the change of ON with the change of OFF.",
       cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5%"]],
-      fields: [DIRECTION, TEST_TYPE],
+      fields: [GROUPS_FIELD, PERIODS_FIELD, DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.validateDidBinary(v); }
     },
     {
@@ -72,11 +76,11 @@
       run: function (v) { return Stats.validateContinuous(v); }
     },
     {
-      id: "continuous-did", group: "continuous", short: "Diff-in-diff",
-      title: "Continuous diff-in-diff", kind: "did",
-      desc: "Did ON change more than OFF between two periods? Compares the change in the mean of each group, before and after. Means can be negative (delta ARPU, for example).",
+      id: "continuous-did", group: "continuous", short: "Before/after and diff-in-diff",
+      title: "Continuous before/after and diff-in-diff", kind: "did",
+      desc: "Did the mean change between periods? One group compares the periods directly; ON and OFF compares the change of ON with the change of OFF. Means can be negative (delta ARPU, for example).",
       cells: [["Calls", "Calls", "20,000"], ["Mean", "Mean", "50"], ["Std", "Std dev", "120"]],
-      fields: [DIRECTION, TEST_TYPE],
+      fields: [GROUPS_FIELD, PERIODS_FIELD, DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.validateDidContinuous(v); }
     },
     {
@@ -142,27 +146,37 @@
     return input;
   }
 
-  // Diff-in-diff: 2 x 2 grid (rows ON/OFF, columns pre/post), each cell with its own inputs
-  function didGrid(t) {
-    var tb = el("table", { class: "did-input" });
+  // Period comparison input grid: rows = groups, columns = periods, each cell with its own inputs
+  var PERIOD_LABELS = { Pre: "Pre", During: "During", Post: "Post" };
+  function layout(form) {
+    var g = form.querySelector("#f-groups"), p = form.querySelector("#f-periods");
+    return { groups: g ? g.value : "2", periods: p ? p.value : "2" };
+  }
+  function cellKeys(t, lay) {
+    var groups = lay.groups === "1" ? [["all", "All calls"]] : [["on", "ON"], ["off", "OFF"]];
+    var periods = lay.periods === "3" ? ["Pre", "During", "Post"] : ["Pre", "Post"];
+    return { groups: groups, periods: periods };
+  }
+  function didGrid(t, lay) {
+    var k = cellKeys(t, lay);
+    var tb = el("table", { class: "did-input", id: "did-grid" });
     var hr = el("tr");
     hr.appendChild(el("td"));
-    hr.appendChild(el("th", { scope: "col" }, "Pre period"));
-    hr.appendChild(el("th", { scope: "col" }, "Post period"));
+    k.periods.forEach(function (per) { hr.appendChild(el("th", { scope: "col" }, PERIOD_LABELS[per])); });
     var thead = el("thead"); thead.appendChild(hr); tb.appendChild(thead);
     var tbody = el("tbody");
-    [["on", "ON"], ["off", "OFF"]].forEach(function (g) {
+    k.groups.forEach(function (g) {
       var tr = el("tr");
       tr.appendChild(el("th", { scope: "row" }, g[1]));
-      ["Pre", "Post"].forEach(function (per) {
+      k.periods.forEach(function (per) {
         var td = el("td");
         t.cells.forEach(function (c) {
           var name = g[0] + per + c[0];
           var id = "f-" + name;
-          var lab = el("label", { for: id }, c[1]);
+          td.appendChild(el("label", { for: id }, c[1]));
           var inp = el("input", { id: id, name: name, type: "text", inputmode: "decimal", placeholder: c[2] });
-          inp.setAttribute("aria-label", g[1] + " " + per.toLowerCase() + " period, " + c[1].toLowerCase());
-          td.appendChild(lab); td.appendChild(inp);
+          inp.setAttribute("aria-label", g[1] + ", " + per.toLowerCase() + ", " + c[1].toLowerCase());
+          td.appendChild(inp);
         });
         tr.appendChild(td);
       });
@@ -171,15 +185,31 @@
     tb.appendChild(tbody);
     return tb;
   }
+  // Values typed in the grid are remembered while the tool is open, so switching groups or periods back does not lose them.
+  var gridMemory = {};
+  function rebuildGrid(t) {
+    var form = $("tool-form");
+    var old = $("did-grid");
+    if (old) Array.prototype.forEach.call(old.querySelectorAll("input"), function (i) { gridMemory[i.name] = i.value; });
+    var grid = didGrid(t, layout(form));
+    Array.prototype.forEach.call(grid.querySelectorAll("input"), function (i) { if (gridMemory[i.name] != null) i.value = gridMemory[i.name]; });
+    if (old) old.replaceWith(grid);
+    else form.querySelector(".actions").before(grid);
+    $("result").innerHTML = "";
+  }
 
   function fieldNames(t) {
     var names = t.fields.map(function (f) { return f.name; });
-    if (t.cells) ["on", "off"].forEach(function (g) { ["Pre", "Post"].forEach(function (p) { t.cells.forEach(function (c) { names.push(g + p + c[0]); }); }); });
+    if (t.cells) {
+      var k = cellKeys(t, layout($("tool-form")));
+      k.groups.forEach(function (g) { k.periods.forEach(function (p) { t.cells.forEach(function (c) { names.push(g[0] + p + c[0]); }); }); });
+    }
     return names;
   }
 
   function showTool(t) {
     current = t;
+    gridMemory = {};
     var group = GROUPS.filter(function (g) { return g.id === t.group; })[0];
     $("tool-group").textContent = "/ " + group.title;
     $("tool-title").textContent = t.title;
@@ -188,8 +218,9 @@
     var form = $("tool-form");
     form.innerHTML = "";
     $("result").innerHTML = "";
-    if (t.cells) form.appendChild(didGrid(t));
-    t.fields.forEach(function (f) {
+    var layoutFields = t.fields.filter(function (f) { return f.layout; });
+    var otherFields = t.fields.filter(function (f) { return !f.layout; });
+    function addField(f) {
       var id = "f-" + f.name;
       var row = el("div", { class: "field" });
       row.appendChild(el("label", { for: id }, f.label));
@@ -198,14 +229,25 @@
       if (f.help) box.appendChild(el("p", { class: "help" }, f.help));
       row.appendChild(box);
       form.appendChild(row);
-    });
+    }
+    layoutFields.forEach(addField);
+    if (t.cells) form.appendChild(el("div", { id: "did-slot" }));
+    otherFields.forEach(addField);
     var actions = el("div", { class: "actions" });
     actions.appendChild(el("button", { type: "submit" }, t.kind === "bmk" ? "Generate schedule" : "Run test"));
     actions.appendChild(el("button", { type: "reset", class: "quiet" }, "Clear"));
     form.appendChild(actions);
+    if (t.cells) {
+      $("did-slot").replaceWith(didGrid(t, layout(form)));
+      layoutFields.forEach(function (f) { $("f-" + f.name).addEventListener("change", function () { rebuildGrid(t); }); });
+    }
   }
 
-  $("tool-form").addEventListener("reset", function () { $("result").innerHTML = ""; });
+  $("tool-form").addEventListener("reset", function () {
+    $("result").innerHTML = "";
+    gridMemory = {};
+    if (current && current.cells) setTimeout(function () { var g = $("did-grid"); if (g) g.remove(); rebuildGrid(current); }, 0);
+  });
   $("tool-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var values = {};
@@ -294,23 +336,23 @@
   }
 
   function renderDid(out, r) {
-    verdict(out, r);
     var pct = r.unit === "pp";
     function v(x) { return (x < 0 ? "−" : "") + (pct ? fmt(Math.abs(x) * 100, 2) + "%" : fmt(Math.abs(x), 2)); }
     function d(x) { return (x >= 0 ? "+" : "−") + (pct ? fmt(Math.abs(x) * 100, 2) + " pp" : fmt(Math.abs(x), 2)); }
-    var c = r.cells;
-    var onDelta = c.onPost.mean - c.onPre.mean, offDelta = c.offPost.mean - c.offPre.mean;
-    out.appendChild(table(["Group", "Pre", "Post", "Change"], [
-      ["ON", v(c.onPre.mean), v(c.onPost.mean), d(onDelta)],
-      ["OFF", v(c.offPre.mean), v(c.offPost.mean), d(offDelta)],
-      [{ text: "Diff-in-diff", cls: "total" }, { text: "", cls: "total" }, { text: "", cls: "total" }, { text: d(r.estimate), cls: "total" }]
-    ], { caption: pct ? "Conversion rate" : "Mean", cls: "narrow" }));
-    out.appendChild(table(["Statistic", "Value"], [
-      ["Estimate", d(r.estimate)],
-      ["Standard error", pct ? fmt(r.se * 100, 3) + " pp" : fmt(r.se, 3)],
-      ["z-score", minus(fmt(r.z, 3))],
-      ["p-value", fmt(r.p, 3)]
-    ], { cls: "narrow" }));
+    function seText(x) { return pct ? fmt(x * 100, 3) + " pp" : fmt(x, 3); }
+    if (r.comparisons.length === 1) verdict(out, r);
+    else out.appendChild(el("p", { class: "summary" }, r.summary));
+
+    var labels = { all: "All calls", on: "ON", off: "OFF" };
+    out.appendChild(table(["Group"].concat(r.periods), r.groups.map(function (g) {
+      return [labels[g]].concat(r.periods.map(function (p) { return v(r.cells[g + p].mean); }));
+    }), { caption: pct ? "Conversion rate" : "Mean", cls: "narrow" }));
+
+    var estHead = r.kind === "diff-in-diff" ? "Diff-in-diff" : "Change";
+    out.appendChild(table(["Comparison", estHead, "Standard error", "z-score", "p-value"], r.comparisons.map(function (c) {
+      return [c.label, d(c.estimate), seText(c.se), minus(fmt(c.z, 3)), sigCell(fmt(c.p, 3), c.pass)];
+    }), { caption: r.kind === "diff-in-diff" ? "ON change minus OFF change" : "Change between periods" }));
+    out.appendChild(legend(r.alpha));
   }
 
   // ---------- Benchmark schedule ----------
