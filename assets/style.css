@@ -62,6 +62,12 @@ input, select {
   font-variant-numeric: tabular-nums;
 }
 input::placeholder { color: #9aa3ad; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* Percentage fields: fixed % sign inside the box */
+.pct { position: relative; display: block; max-width: 22rem; }
+.pct input { padding-right: 1.8rem; }
+.pct-sign { position: absolute; right: 0.6rem; top: 50%; transform: translateY(-50%); color: var(--graphite); pointer-events: none; font-variant-numeric: tabular-nums; }
+table.did-input .pct { max-width: 11rem; }
 input:focus, select:focus { border-color: var(--ink); outline: 2px solid var(--focus); outline-offset: 0; }
 .actions { display: flex; gap: 0.75rem; padding: 0.5rem 0 0 16.5rem; }
 button {
@@ -123,6 +129,6 @@ table.book.narrow { min-width: 20rem; }
   .field { grid-template-columns: 1fr; }
   .field label { padding-top: 0; }
   .actions { padding-left: 0; }
-  table.did-input input { max-width: 8.5rem; }
+  table.did-input input, table.did-input .pct { max-width: 8.5rem; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }

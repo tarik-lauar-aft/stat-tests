@@ -58,7 +58,7 @@ Both rules use the same critical value (|z| ≥ 1.645). The two-tailed test is t
 ## Input format
 
 - Volumes accept thousand separators (`12,500` or `12.500`). Because of this, volumes cannot have decimals.
-- Percentages accept a comma or a dot as the decimal separator (`3,5%` or `3.5%`). The `%` sign is optional.
+- Percentage fields show a fixed `%` sign, so only the number is typed (`3,5` or `3.5`). A `%` typed anyway is removed.
 - Dates use the browser's date picker.
 
 ## Files

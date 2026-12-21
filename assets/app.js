@@ -13,6 +13,8 @@
     help: "Sets the sign of the gain and the side of the single-tailed test."
   };
   function num(name, label, ph) { return { name: name, label: label, ph: ph }; }
+  // Percentage field: the % sign is shown inside the box, so only the number is typed
+  function pct(name, label, ph) { return { name: name, label: label, ph: ph, pct: true }; }
   var GROUPS_FIELD = { name: "groups", label: "Groups", type: "select", layout: true,
     options: [["1", "One group: before/after"], ["2", "ON and OFF: diff-in-diff"]] };
   var PERIODS_FIELD = { name: "periods", label: "Periods", type: "select", layout: true,
@@ -29,28 +31,28 @@
       id: "binary-simulator", group: "binary", short: "Simulator without gain estimate",
       title: "Binary simulator without gain estimate", kind: "sim",
       desc: "Is a new queue viable? Sensitivity tables of p-value, z-score and standard error, by ON share (80% to 50%) and gain (1% to 6%, in steps of 0.5%).",
-      fields: [num("calls", "Call volume", "20,000"), num("cr", "Conversion rate, current (OFF)", "5%"), DIRECTION, TEST_TYPE],
+      fields: [num("calls", "Call volume", "20,000"), pct("cr", "Conversion rate, current (OFF)", "5"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.sensitivityBinary(v); }
     },
     {
       id: "binary-simulator-gain", group: "binary", short: "Simulator with gain estimate",
       title: "Binary simulator with gain estimate", kind: "sim",
       desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
-      fields: [num("calls", "Call volume", "20,000"), num("cr", "Conversion rate, current (OFF)", "5%"), DIRECTION, num("gain", "Expected gain, without sign", "4%"), TEST_TYPE],
+      fields: [num("calls", "Call volume", "20,000"), pct("cr", "Conversion rate, current (OFF)", "5"), DIRECTION, pct("gain", "Expected gain, without sign", "4"), TEST_TYPE],
       run: function (v) { return Stats.simulateBinaryWithGain(v); }
     },
     {
       id: "binary-validator", group: "binary", short: "Validator",
       title: "Binary validator", kind: "val",
       desc: "Does an existing queue still hold significance? Two-proportion z-test with pooled standard error.",
-      fields: [num("onCalls", "ON call volume", "80,000"), num("onCr", "ON conversion rate", "5.4%"), num("offCalls", "OFF call volume", "20,000"), num("offCr", "OFF conversion rate", "5%"), DIRECTION, TEST_TYPE],
+      fields: [num("onCalls", "ON call volume", "80,000"), pct("onCr", "ON conversion rate", "5.4"), num("offCalls", "OFF call volume", "20,000"), pct("offCr", "OFF conversion rate", "5"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.validateBinary(v); }
     },
     {
       id: "binary-did", group: "binary", short: "Before/after and diff-in-diff",
       title: "Binary before/after and diff-in-diff", kind: "did",
       desc: "Did the conversion rate change between periods? One group compares the periods directly; ON and OFF compares the change of ON with the change of OFF.",
-      cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5%"]],
+      cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5", true]],
       fields: [GROUPS_FIELD, PERIODS_FIELD, DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.validateDidBinary(v); }
     },
@@ -65,7 +67,7 @@
       id: "continuous-simulator-gain", group: "continuous", short: "Simulator with gain estimate",
       title: "Continuous simulator with gain estimate", kind: "sim",
       desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
-      fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), DIRECTION, num("gain", "Expected gain, without sign", "4%"), TEST_TYPE],
+      fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), DIRECTION, pct("gain", "Expected gain, without sign", "4"), TEST_TYPE],
       run: function (v) { return Stats.simulateContinuousWithGain(v); }
     },
     {
@@ -89,7 +91,7 @@
       desc: "The ON/OFF schedule for a period, as an Excel file. The end date is not included.",
       fields: [
         num("cycleMinutes", "Cycle length in minutes", "60"),
-        num("onPct", "ON share of the cycle", "80%"),
+        pct("onPct", "ON share of the cycle", "80"),
         { name: "configStart", label: "Queue configuration start date", type: "date" },
         { name: "planStart", label: "First day of the schedule", type: "date" },
         { name: "planEnd", label: "End date (not included)", type: "date" },
@@ -133,15 +135,30 @@
   // ---------- Tool view ----------
   var current = null;
 
+  // Text input; with isPct the box shows a fixed % sign and any % typed is removed
+  function textInput(id, name, ph, isPct, numeric) {
+    var input = el("input", { id: id, name: name, type: "text" });
+    if (numeric) input.setAttribute("inputmode", "decimal");
+    if (ph) input.setAttribute("placeholder", ph);
+    if (!isPct) return input;
+    input.addEventListener("input", function () {
+      if (input.value.indexOf("%") !== -1) input.value = input.value.replace(/%/g, "");
+    });
+    var wrap = el("span", { class: "pct" });
+    wrap.appendChild(input);
+    wrap.appendChild(el("span", { class: "pct-sign", "aria-hidden": "true" }, "%"));
+    return wrap;
+  }
+
   function inputFor(f, id) {
     var input;
     if (f.type === "select") {
       input = el("select", { id: id, name: f.name });
       f.options.forEach(function (o) { input.appendChild(el("option", { value: o[0] }, o[1])); });
+    } else if (f.type) {
+      input = el("input", { id: id, name: f.name, type: f.type });
     } else {
-      input = el("input", { id: id, name: f.name, type: f.type || "text" });
-      if (!f.type && !f.text) input.setAttribute("inputmode", "decimal");
-      if (f.ph) input.setAttribute("placeholder", f.ph);
+      input = textInput(id, f.name, f.ph, f.pct, !f.text);
     }
     return input;
   }
@@ -174,9 +191,9 @@
           var name = g[0] + per + c[0];
           var id = "f-" + name;
           td.appendChild(el("label", { for: id }, c[1]));
-          var inp = el("input", { id: id, name: name, type: "text", inputmode: "decimal", placeholder: c[2] });
-          inp.setAttribute("aria-label", g[1] + ", " + per.toLowerCase() + ", " + c[1].toLowerCase());
-          td.appendChild(inp);
+          var box = textInput(id, name, c[2], c[3], true);
+          (box.tagName === "INPUT" ? box : box.querySelector("input")).setAttribute("aria-label", g[1] + ", " + per.toLowerCase() + ", " + c[1].toLowerCase() + (c[3] ? " in percent" : ""));
+          td.appendChild(box);
         });
         tr.appendChild(td);
       });
@@ -223,7 +240,9 @@
     function addField(f) {
       var id = "f-" + f.name;
       var row = el("div", { class: "field" });
-      row.appendChild(el("label", { for: id }, f.label));
+      var lab = el("label", { for: id }, f.label);
+      if (f.pct) lab.appendChild(el("span", { class: "sr-only" }, ", in percent"));
+      row.appendChild(lab);
       var box = el("div");
       box.appendChild(inputFor(f, id));
       if (f.help) box.appendChild(el("p", { class: "help" }, f.help));
