@@ -74,7 +74,7 @@
 
   function invalid(msg) { return { ok: false, error: msg }; }
   function thousands(n) { return String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
-  function testText(s) { return s.label + ", p ≤ " + s.alpha; }
+  function testText(s) { return s.label + ", p\u00a0≤\u00a0" + s.alpha; }
 
   // ---------- Simulators ----------
   // kind: "binary" (base = conversion rate, 0-1) or "continuous" (base = revenue per call, std = its std dev)
@@ -187,7 +187,7 @@
     var pass = pv <= s.alpha;
     return {
       ok: true, p: pv, z: z, pass: pass,
-      summary: (pass ? "Passes" : "Fails") + " the " + s.label + " test (p ≤ " + s.alpha + ")."
+      summary: (pass ? "Passes" : "Fails") + " the " + s.label + " test (p\u00a0≤\u00a0" + s.alpha + ")."
     };
   }
 
@@ -257,8 +257,8 @@
     });
     var passed = comparisons.filter(function (c) { return c.pass; }).length;
     var summary = comparisons.length === 1
-      ? (comparisons[0].pass ? "Passes" : "Fails") + " the " + s.label + " test (p ≤ " + s.alpha + ")."
-      : passed + " of " + comparisons.length + " comparisons pass the " + s.label + " test (p ≤ " + s.alpha + "). Each comparison is tested on its own, with no correction for multiple comparisons.";
+      ? (comparisons[0].pass ? "Passes" : "Fails") + " the " + s.label + " test (p\u00a0≤\u00a0" + s.alpha + ")."
+      : passed + " of " + comparisons.length + " comparisons pass the " + s.label + " test (p\u00a0≤\u00a0" + s.alpha + "). Each comparison is tested on its own, with no correction for multiple comparisons.";
     var first = comparisons[0];
     return {
       ok: true, periods: periods, cells: cells, comparisons: comparisons,

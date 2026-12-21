@@ -5,7 +5,7 @@
   // ---------- Shared fields ----------
   var TEST_TYPE = {
     name: "testType", label: "Test type", type: "select",
-    options: [["Two-Tailed", "Two-tailed, p ≤ 0.10"], ["Single-Tailed", "Single-tailed in the direction of the gain, p ≤ 0.05"]]
+    options: [["Two-Tailed", "Two-tailed, p\u00a0≤\u00a00.10"], ["Single-Tailed", "Single-tailed in the direction of the gain, p\u00a0≤\u00a00.05"]]
   };
   var DIRECTION = {
     name: "direction", label: "Expected effect of ON", type: "select",
@@ -45,14 +45,14 @@
     {
       id: "binary-validator", ref: "validators", group: "binary", short: "Validator",
       title: "Binary validator", kind: "val",
-      desc: "Does an existing queue still hold significance? Two-proportion z-test with pooled standard error, two-tailed, p ≤ 0.10.",
+      desc: "Does an existing queue still hold significance? Two-proportion z-test with pooled standard error, two-tailed, p\u00a0≤\u00a00.10.",
       fields: [num("onCalls", "ON call volume", "80,000"), pct("onCr", "ON conversion rate", "5.4"), num("offCalls", "OFF call volume", "20,000"), pct("offCr", "OFF conversion rate", "5")],
       run: function (v) { return Stats.validateBinary(v); }
     },
     {
       id: "binary-periods", ref: "periods", group: "binary", short: "Period comparison",
       title: "Binary period comparison", kind: "did",
-      desc: "Is the difference in conversion rate between periods significant, in either direction? Two-tailed test, p ≤ 0.05. Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
+      desc: "Is the difference in conversion rate between periods significant, in either direction? Two-tailed test, p\u00a0≤\u00a00.05. Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5", true]],
       fields: [PERIODS_FIELD],
       run: function (v) { return Stats.comparePeriodsBinary(v); }
@@ -74,14 +74,14 @@
     {
       id: "continuous-validator", ref: "validators", group: "continuous", short: "Validator",
       title: "Continuous validator", kind: "val",
-      desc: "Does an existing queue still hold significance? z-test for the difference in means with unpooled standard error, two-tailed, p ≤ 0.10.",
+      desc: "Does an existing queue still hold significance? z-test for the difference in means with unpooled standard error, two-tailed, p\u00a0≤\u00a00.10.",
       fields: [num("onCalls", "ON call volume", "80,000"), num("onRevCall", "ON revenue per call", "51.3"), num("onStdRevCall", "ON std dev of revenue per call", "100"), num("offCalls", "OFF call volume", "20,000"), num("offRevCall", "OFF revenue per call", "50"), num("offStdRevCall", "OFF std dev of revenue per call", "105")],
       run: function (v) { return Stats.validateContinuous(v); }
     },
     {
       id: "continuous-periods", ref: "periods", group: "continuous", short: "Period comparison",
       title: "Continuous period comparison", kind: "did",
-      desc: "Is the difference in the mean between periods significant, in either direction? Two-tailed test, p ≤ 0.05. Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
+      desc: "Is the difference in the mean between periods significant, in either direction? Two-tailed test, p\u00a0≤\u00a00.05. Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Mean", "Mean", "50"], ["Std", "Std dev", "120"]],
       fields: [PERIODS_FIELD],
       run: function (v) { return Stats.comparePeriodsContinuous(v); }
@@ -310,7 +310,7 @@
 
   function legend(alpha) {
     var p = el("p", { class: "legend" });
-    p.appendChild(el("span", { class: "key sig" }, "p ≤ " + alpha));
+    p.appendChild(el("span", { class: "key sig" }, "p\u00a0≤\u00a0" + alpha));
     p.appendChild(document.createTextNode(" significant  "));
     p.appendChild(el("span", { class: "key nsig" }, "p > " + alpha));
     p.appendChild(document.createTextNode(" not significant"));
