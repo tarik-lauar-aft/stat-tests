@@ -2,61 +2,95 @@
 (function () {
   "use strict";
 
-  var TEST_TYPE = { name: "testType", label: "Test type", type: "select", options: [["Two-Tailed", "Two-tailed (p ≤ 0.10)"], ["Single-Tailed", "Single-tailed, in the expected direction (p ≤ 0.05)"]] };
+  // ---------- Shared fields ----------
+  var TEST_TYPE = {
+    name: "testType", label: "Test type", type: "select",
+    options: [["Two-Tailed", "Two-tailed, p ≤ 0.10"], ["Single-Tailed", "Single-tailed in the expected direction, p ≤ 0.05"]]
+  };
   var DIRECTION = {
     name: "direction", label: "Expected effect of ON", type: "select",
-    options: [["increase", "Increase (e.g. sales, revenue)"], ["decrease", "Decrease (e.g. cancellations, ARPU loss)"]],
-    help: "Sets the sign of the gain (+1% to +6% or -1% to -6%) and the side of the single-tailed test (ON > OFF or ON < OFF)."
+    options: [["increase", "Increase (sales, revenue)"], ["decrease", "Decrease (cancellations, ARPU loss)"]],
+    help: "Sets the sign of the gain and the side of the single-tailed test."
   };
+  function num(name, label, ph) { return { name: name, label: label, ph: ph }; }
+
+  var GROUPS = [
+    { id: "binary", title: "Binary metrics", note: "Conversion rate, retention rate, any yes/no outcome per call" },
+    { id: "continuous", title: "Continuous metrics", note: "Revenue per call, ARPU, handle time" },
+    { id: "planning", title: "Planning", note: "" }
+  ];
 
   var TOOLS = [
     {
-      id: "binary-simulator", title: "Binary simulator without gain estimate", kind: "sim",
-      desc: "Checks a new queue's viability without a gain estimate. Sensitivity tables of p-value, z-score and standard error: ON share of the traffic (80% to 50%) by gain (1% to 6%, in steps of 0.5%).",
-      fields: [{ name: "calls", label: "Call volume", ph: "e.g. 20,000" }, { name: "cr", label: "Conversion rate (CR), current/OFF", ph: "e.g. 5%" }, DIRECTION, TEST_TYPE],
+      id: "binary-simulator", group: "binary", short: "Simulator without gain estimate",
+      title: "Binary simulator without gain estimate", kind: "sim",
+      desc: "Is a new queue viable? Sensitivity tables of p-value, z-score and standard error, by ON share (80% to 50%) and gain (1% to 6%, in steps of 0.5%).",
+      fields: [num("calls", "Call volume", "20,000"), num("cr", "Conversion rate, current (OFF)", "5%"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.sensitivityBinary(v); }
     },
     {
-      id: "binary-simulator-gain", title: "Binary simulator with gain estimate", kind: "sim",
-      desc: "Checks a new queue's viability for an expected gain. Shows the p-value for each ON share of the traffic (80% to 50%).",
-      fields: [{ name: "calls", label: "Call volume", ph: "e.g. 20,000" }, { name: "cr", label: "Conversion rate (CR), current/OFF", ph: "e.g. 5%" }, DIRECTION, { name: "gain", label: "Estimated gain (size, without sign)", ph: "e.g. 4%" }, TEST_TYPE],
+      id: "binary-simulator-gain", group: "binary", short: "Simulator with gain estimate",
+      title: "Binary simulator with gain estimate", kind: "sim",
+      desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
+      fields: [num("calls", "Call volume", "20,000"), num("cr", "Conversion rate, current (OFF)", "5%"), DIRECTION, num("gain", "Expected gain, without sign", "4%"), TEST_TYPE],
       run: function (v) { return Stats.simulateBinaryWithGain(v); }
     },
     {
-      id: "binary-validator", title: "Binary validator", kind: "val",
-      desc: "Checks whether an existing queue still holds statistical significance. Two-proportion z-test with pooled standard error.",
-      fields: [{ name: "onCalls", label: "ON call volume", ph: "e.g. 80,000" }, { name: "onCr", label: "ON conversion rate", ph: "e.g. 5.4%" }, { name: "offCalls", label: "OFF call volume", ph: "e.g. 20,000" }, { name: "offCr", label: "OFF conversion rate", ph: "e.g. 5%" }, DIRECTION, TEST_TYPE],
+      id: "binary-validator", group: "binary", short: "Validator",
+      title: "Binary validator", kind: "val",
+      desc: "Does an existing queue still hold significance? Two-proportion z-test with pooled standard error.",
+      fields: [num("onCalls", "ON call volume", "80,000"), num("onCr", "ON conversion rate", "5.4%"), num("offCalls", "OFF call volume", "20,000"), num("offCr", "OFF conversion rate", "5%"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.validateBinary(v); }
     },
     {
-      id: "continuous-simulator", title: "Continuous simulator without gain estimate", kind: "sim",
-      desc: "Same as the binary simulator, for a continuous metric such as revenue per call. Sensitivity tables of p-value, z-score and standard error: ON share of the traffic (80% to 50%) by gain (1% to 6%, in steps of 0.5%).",
-      fields: [{ name: "calls", label: "Call volume", ph: "e.g. 20,000" }, { name: "revCall", label: "Revenue per call, current/OFF", ph: "e.g. 50" }, { name: "stdRevCall", label: "Std dev of revenue per call", ph: "e.g. 120" }, DIRECTION, TEST_TYPE],
+      id: "binary-did", group: "binary", short: "Diff-in-diff",
+      title: "Binary diff-in-diff", kind: "did",
+      desc: "Did ON change more than OFF between two periods? Compares the change in conversion rate of each group, before and after.",
+      cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5%"]],
+      fields: [DIRECTION, TEST_TYPE],
+      run: function (v) { return Stats.validateDidBinary(v); }
+    },
+    {
+      id: "continuous-simulator", group: "continuous", short: "Simulator without gain estimate",
+      title: "Continuous simulator without gain estimate", kind: "sim",
+      desc: "Is a new queue viable? Sensitivity tables of p-value, z-score and standard error, by ON share (80% to 50%) and gain (1% to 6%, in steps of 0.5%).",
+      fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.sensitivityContinuous(v); }
     },
     {
-      id: "continuous-simulator-gain", title: "Continuous simulator with gain estimate", kind: "sim",
-      desc: "Same as the binary simulator with gain, for a continuous metric such as revenue per call.",
-      fields: [{ name: "calls", label: "Call volume", ph: "e.g. 20,000" }, { name: "revCall", label: "Revenue per call, current/OFF", ph: "e.g. 50" }, { name: "stdRevCall", label: "Std dev of revenue per call", ph: "e.g. 120" }, DIRECTION, { name: "gain", label: "Estimated gain (size, without sign)", ph: "e.g. 4%" }, TEST_TYPE],
+      id: "continuous-simulator-gain", group: "continuous", short: "Simulator with gain estimate",
+      title: "Continuous simulator with gain estimate", kind: "sim",
+      desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
+      fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), DIRECTION, num("gain", "Expected gain, without sign", "4%"), TEST_TYPE],
       run: function (v) { return Stats.simulateContinuousWithGain(v); }
     },
     {
-      id: "continuous-validator", title: "Continuous validator", kind: "val",
-      desc: "Checks whether an existing queue still holds statistical significance on a continuous metric. z-test for the difference in means, unpooled standard error.",
-      fields: [{ name: "onCalls", label: "ON call volume", ph: "e.g. 80,000" }, { name: "onRevCall", label: "ON revenue per call", ph: "e.g. 51.3" }, { name: "onStdRevCall", label: "ON std dev of revenue per call", ph: "e.g. 100" }, { name: "offCalls", label: "OFF call volume", ph: "e.g. 20,000" }, { name: "offRevCall", label: "OFF revenue per call", ph: "e.g. 50" }, { name: "offStdRevCall", label: "OFF std dev of revenue per call", ph: "e.g. 105" }, DIRECTION, TEST_TYPE],
+      id: "continuous-validator", group: "continuous", short: "Validator",
+      title: "Continuous validator", kind: "val",
+      desc: "Does an existing queue still hold significance? z-test for the difference in means, unpooled standard error.",
+      fields: [num("onCalls", "ON call volume", "80,000"), num("onRevCall", "ON revenue per call", "51.3"), num("onStdRevCall", "ON std dev of revenue per call", "100"), num("offCalls", "OFF call volume", "20,000"), num("offRevCall", "OFF revenue per call", "50"), num("offStdRevCall", "OFF std dev of revenue per call", "105"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.validateContinuous(v); }
     },
     {
-      id: "benchmark-planning", title: "Benchmark planning generator", kind: "bmk",
-      desc: "Generates the ON/OFF schedule for a period and downloads it as an Excel file. The end date is not included: the schedule covers blocks that start before 00:00 of that day.",
+      id: "continuous-did", group: "continuous", short: "Diff-in-diff",
+      title: "Continuous diff-in-diff", kind: "did",
+      desc: "Did ON change more than OFF between two periods? Compares the change in the mean of each group, before and after. Means can be negative (delta ARPU, for example).",
+      cells: [["Calls", "Calls", "20,000"], ["Mean", "Mean", "50"], ["Std", "Std dev", "120"]],
+      fields: [DIRECTION, TEST_TYPE],
+      run: function (v) { return Stats.validateDidContinuous(v); }
+    },
+    {
+      id: "benchmark-planning", group: "planning", short: "Benchmark schedule generator",
+      title: "Benchmark schedule generator", kind: "bmk",
+      desc: "The ON/OFF schedule for a period, as an Excel file. The end date is not included.",
       fields: [
-        { name: "cycleMinutes", label: "Cycle duration (minutes)", ph: "e.g. 60" },
-        { name: "onPct", label: "ON share of the cycle", ph: "e.g. 80%" },
+        num("cycleMinutes", "Cycle length in minutes", "60"),
+        num("onPct", "ON share of the cycle", "80%"),
         { name: "configStart", label: "Queue configuration start date", type: "date" },
-        { name: "planStart", label: "Planning start date", type: "date" },
-        { name: "planEnd", label: "Planning end date (not included)", type: "date" },
-        { name: "fileName", label: "File name (without extension)", ph: "e.g. queue_plan_jan" },
-        { name: "cycleType", label: "Cycle type", type: "select", options: [["BIGEPOCH", "BIGEPOCH (continuous)"], ["EPOCH", "EPOCH (cut at midnight)"]] }
+        { name: "planStart", label: "First day of the schedule", type: "date" },
+        { name: "planEnd", label: "End date (not included)", type: "date" },
+        { name: "fileName", label: "File name", ph: "queue_plan_jan", text: true },
+        { name: "cycleType", label: "Cycle type", type: "select", options: [["BIGEPOCH", "BIGEPOCH: alternates continuously"], ["EPOCH", "EPOCH: cut at midnight"]] }
       ],
       run: function (v) { return Stats.benchmarkPlanning(v); }
     }
@@ -69,55 +103,113 @@
     if (text != null) e.textContent = text;
     return e;
   }
+  function fmt(x, d) { return Number(x).toFixed(d); }
+  function minus(t) { return String(t).replace(/^-/, "−"); }
 
-  // ---------- Home ----------
-  var list = $("tool-list");
-  TOOLS.forEach(function (t) {
-    var a = el("a", { href: "#" + t.id, class: "tool-card" });
-    a.appendChild(el("strong", null, t.title));
-    a.appendChild(el("span", null, t.desc));
-    list.appendChild(a);
+  // ---------- Home: index grouped by metric type ----------
+  var index = $("tool-index");
+  GROUPS.forEach(function (g) {
+    var sec = el("section", { class: "group" });
+    var head = el("div", { class: "group-head" });
+    head.appendChild(el("h2", null, g.title));
+    if (g.note) head.appendChild(el("p", null, g.note));
+    sec.appendChild(head);
+    var ul = el("ul", { class: "entries" });
+    TOOLS.filter(function (t) { return t.group === g.id; }).forEach(function (t) {
+      var li = el("li");
+      var a = el("a", { href: "#" + t.id }, t.short);
+      li.appendChild(a);
+      li.appendChild(el("p", null, t.desc));
+      ul.appendChild(li);
+    });
+    sec.appendChild(ul);
+    index.appendChild(sec);
   });
 
   // ---------- Tool view ----------
   var current = null;
+
+  function inputFor(f, id) {
+    var input;
+    if (f.type === "select") {
+      input = el("select", { id: id, name: f.name });
+      f.options.forEach(function (o) { input.appendChild(el("option", { value: o[0] }, o[1])); });
+    } else {
+      input = el("input", { id: id, name: f.name, type: f.type || "text" });
+      if (!f.type && !f.text) input.setAttribute("inputmode", "decimal");
+      if (f.ph) input.setAttribute("placeholder", f.ph);
+    }
+    return input;
+  }
+
+  // Diff-in-diff: 2 x 2 grid (rows ON/OFF, columns pre/post), each cell with its own inputs
+  function didGrid(t) {
+    var tb = el("table", { class: "did-input" });
+    var hr = el("tr");
+    hr.appendChild(el("td"));
+    hr.appendChild(el("th", { scope: "col" }, "Pre period"));
+    hr.appendChild(el("th", { scope: "col" }, "Post period"));
+    var thead = el("thead"); thead.appendChild(hr); tb.appendChild(thead);
+    var tbody = el("tbody");
+    [["on", "ON"], ["off", "OFF"]].forEach(function (g) {
+      var tr = el("tr");
+      tr.appendChild(el("th", { scope: "row" }, g[1]));
+      ["Pre", "Post"].forEach(function (per) {
+        var td = el("td");
+        t.cells.forEach(function (c) {
+          var name = g[0] + per + c[0];
+          var id = "f-" + name;
+          var lab = el("label", { for: id }, c[1]);
+          var inp = el("input", { id: id, name: name, type: "text", inputmode: "decimal", placeholder: c[2] });
+          inp.setAttribute("aria-label", g[1] + " " + per.toLowerCase() + " period, " + c[1].toLowerCase());
+          td.appendChild(lab); td.appendChild(inp);
+        });
+        tr.appendChild(td);
+      });
+      tbody.appendChild(tr);
+    });
+    tb.appendChild(tbody);
+    return tb;
+  }
+
+  function fieldNames(t) {
+    var names = t.fields.map(function (f) { return f.name; });
+    if (t.cells) ["on", "off"].forEach(function (g) { ["Pre", "Post"].forEach(function (p) { t.cells.forEach(function (c) { names.push(g + p + c[0]); }); }); });
+    return names;
+  }
+
   function showTool(t) {
     current = t;
+    var group = GROUPS.filter(function (g) { return g.id === t.group; })[0];
+    $("tool-group").textContent = "/ " + group.title;
     $("tool-title").textContent = t.title;
     $("tool-desc").textContent = t.desc;
-    document.title = t.title + " · Stat Tests";
+    document.title = t.title + " – Stat Tests";
     var form = $("tool-form");
     form.innerHTML = "";
     $("result").innerHTML = "";
+    if (t.cells) form.appendChild(didGrid(t));
     t.fields.forEach(function (f) {
       var id = "f-" + f.name;
       var row = el("div", { class: "field" });
       row.appendChild(el("label", { for: id }, f.label));
-      var input;
-      if (f.type === "select") {
-        input = el("select", { id: id, name: f.name });
-        f.options.forEach(function (o) { input.appendChild(el("option", { value: o[0] }, o[1])); });
-      } else {
-        input = el("input", { id: id, name: f.name, type: f.type || "text", inputmode: f.type ? "" : "decimal" });
-        if (f.ph) input.setAttribute("placeholder", f.ph);
-      }
-      row.appendChild(input);
-      if (f.help) { row.appendChild(el("span")); row.appendChild(el("small", { class: "help" }, f.help)); }
+      var box = el("div");
+      box.appendChild(inputFor(f, id));
+      if (f.help) box.appendChild(el("p", { class: "help" }, f.help));
+      row.appendChild(box);
       form.appendChild(row);
     });
     var actions = el("div", { class: "actions" });
-    actions.appendChild(el("button", { type: "submit" }, t.kind === "bmk" ? "Generate planning" : "Run test"));
-    actions.appendChild(el("button", { type: "reset", class: "secondary" }, "Clear"));
+    actions.appendChild(el("button", { type: "submit" }, t.kind === "bmk" ? "Generate schedule" : "Run test"));
+    actions.appendChild(el("button", { type: "reset", class: "quiet" }, "Clear"));
     form.appendChild(actions);
-    var first = form.querySelector("input");
-    if (first) first.focus();
   }
 
   $("tool-form").addEventListener("reset", function () { $("result").innerHTML = ""; });
   $("tool-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var values = {};
-    current.fields.forEach(function (f) { values[f.name] = $("f-" + f.name).value; });
+    fieldNames(current).forEach(function (n) { values[n] = $("f-" + n).value; });
     var out = $("result");
     out.innerHTML = "";
     var r;
@@ -125,79 +217,120 @@
     if (!r.ok) { out.appendChild(el("p", { class: "error" }, r.error)); return; }
     if (current.kind === "sim") renderSim(out, r);
     else if (current.kind === "val") renderVal(out, r);
+    else if (current.kind === "did") renderDid(out, r);
     else renderBmk(out, r, values.fileName);
+    out.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
   });
 
-  function table(columns, rows) {
-    var tb = el("table");
+  // ---------- Tables (booktabs style) ----------
+  function table(columns, rows, opts) {
+    opts = opts || {};
+    var tb = el("table", { class: "book" + (opts.cls ? " " + opts.cls : "") });
+    if (opts.caption) tb.appendChild(el("caption", null, opts.caption));
     var tr = el("tr");
-    columns.forEach(function (c) { tr.appendChild(el("th", null, c)); });
+    columns.forEach(function (c, i) { tr.appendChild(el("th", { scope: "col", class: i === 0 ? "label" : "" }, c)); });
     var thead = el("thead"); thead.appendChild(tr); tb.appendChild(thead);
     var tbody = el("tbody");
     rows.forEach(function (r) {
       var row = el("tr");
-      r.forEach(function (v) { row.appendChild(el("td", null, String(v))); });
+      r.forEach(function (v, i) {
+        var cell = (v && typeof v === "object") ? v : { text: v };
+        var node = i === 0 ? el("th", { scope: "row", class: "label" }, String(cell.text)) : el("td", null, String(cell.text));
+        if (cell.cls) node.className += (node.className ? " " : "") + cell.cls;
+        row.appendChild(node);
+      });
       tbody.appendChild(row);
     });
     tb.appendChild(tbody);
-    return tb;
+    var wrap = el("div", { class: "table-wrap" });
+    wrap.appendChild(tb);
+    return wrap;
+  }
+  function sigCell(text, significant) { return { text: text, cls: significant ? "sig" : "nsig" }; }
+
+  function legend(alpha) {
+    var p = el("p", { class: "legend" });
+    p.appendChild(el("span", { class: "key sig" }, "p ≤ " + alpha));
+    p.appendChild(document.createTextNode(" significant  "));
+    p.appendChild(el("span", { class: "key nsig" }, "p > " + alpha));
+    p.appendChild(document.createTextNode(" not significant"));
+    return p;
   }
 
+  // ---------- Simulators ----------
   function renderSim(out, r) {
-    out.appendChild(el("h2", null, r.summary));
-    if (r.type === "grid") renderGrid(out, r);
-    else {
-      var tb = table(r.columns, r.rows.map(function (x) { return [x.scenario, x.se, x.z, x.p]; }));
-      Array.prototype.forEach.call(tb.querySelectorAll("tbody tr"), function (tr, i) { tr.lastChild.className = r.rows[i].significant ? "sig" : "nsig"; });
-      out.appendChild(tb);
+    out.appendChild(el("p", { class: "summary" }, r.summary));
+    if (r.type === "grid") {
+      var head = ["ON share"].concat(r.gainLabels);
+      function grid(value, colored) {
+        return r.rows.map(function (row) {
+          return [row.label].concat(row.cells.map(function (c) { return colored ? sigCell(value(c), c.significant) : value(c); }));
+        });
+      }
+      out.appendChild(table(head, grid(function (c) { return fmt(c.p, 3); }, true), { caption: "p-value", cls: "grid" }));
+      out.appendChild(legend(r.alpha));
+      out.appendChild(table(head, grid(function (c) { return fmt(c.z, 3); }, false), { caption: "z-score", cls: "grid" }));
+      out.appendChild(table(head, grid(function (c) { return fmt(c.se, r.seDigits); }, false), { caption: "Standard error", cls: "grid" }));
+    } else {
+      out.appendChild(table(r.columns, r.rows.map(function (x) {
+        return [x.scenario, x.se, fmt(x.z, 3), sigCell(fmt(x.p, 3), x.significant)];
+      })));
       out.appendChild(legend(r.alpha));
     }
   }
 
-  // Sensitivity tables: rows = ON share, columns = gain. Three tables: p-value (colored), z-score and standard error.
-  function gridTable(r, caption, value, colored) {
-    var tb = el("table", { class: "grid" });
-    tb.appendChild(el("caption", null, caption));
-    var thead = el("thead"), hr = el("tr");
-    hr.appendChild(el("th", { class: "corner" }, "ON share ↓ · gain →"));
-    r.gainLabels.forEach(function (g) { hr.appendChild(el("th", null, g)); });
-    thead.appendChild(hr); tb.appendChild(thead);
-    var tbody = el("tbody");
-    r.rows.forEach(function (row) {
-      var tr = el("tr");
-      tr.appendChild(el("th", { scope: "row" }, row.label));
-      row.cells.forEach(function (c) {
-        tr.appendChild(el("td", { class: colored ? (c.significant ? "sig" : "nsig") : "" }, value(c)));
-      });
-      tbody.appendChild(tr);
-    });
-    tb.appendChild(tbody);
-    var wrap = el("div", { class: "grid-wrap" });
-    wrap.appendChild(tb);
-    return wrap;
+  // ---------- Validators ----------
+  function verdict(out, r) {
+    var v = el("p", { class: "verdict " + (r.pass ? "sig" : "nsig") });
+    v.appendChild(el("strong", null, r.pass ? "Significant" : "Not significant"));
+    v.appendChild(document.createTextNode(" p = " + fmt(r.p, 3)));
+    out.appendChild(v);
+    out.appendChild(el("p", { class: "summary note" }, r.summary));
   }
 
-  function renderGrid(out, r) {
-    var digits = r.seDigits;
-    out.appendChild(gridTable(r, "p-value", function (c) { return c.p.toFixed(3); }, true));
-    out.appendChild(legend(r.alpha));
-    out.appendChild(gridTable(r, "z-score", function (c) { return c.z.toFixed(3); }, false));
-    out.appendChild(gridTable(r, "Standard error", function (c) { return c.se.toFixed(digits); }, false));
+  function renderVal(out, r) {
+    verdict(out, r);
+    out.appendChild(table(["Statistic", "Value"], [["p-value", fmt(r.p, 3)], ["z-score", minus(fmt(r.z, 3))]], { cls: "narrow" }));
   }
 
-  function legend(alpha) {
-    var p = el("p", { class: "legend" });
-    p.appendChild(el("span", { class: "swatch sig" }));
-    p.appendChild(document.createTextNode(" p ≤ " + alpha + " (significant)   "));
-    p.appendChild(el("span", { class: "swatch nsig" }));
-    p.appendChild(document.createTextNode(" p > " + alpha + " (not significant)"));
-    return p;
+  function renderDid(out, r) {
+    verdict(out, r);
+    var pct = r.unit === "pp";
+    function v(x) { return (x < 0 ? "−" : "") + (pct ? fmt(Math.abs(x) * 100, 2) + "%" : fmt(Math.abs(x), 2)); }
+    function d(x) { return (x >= 0 ? "+" : "−") + (pct ? fmt(Math.abs(x) * 100, 2) + " pp" : fmt(Math.abs(x), 2)); }
+    var c = r.cells;
+    var onDelta = c.onPost.mean - c.onPre.mean, offDelta = c.offPost.mean - c.offPre.mean;
+    out.appendChild(table(["Group", "Pre", "Post", "Change"], [
+      ["ON", v(c.onPre.mean), v(c.onPost.mean), d(onDelta)],
+      ["OFF", v(c.offPre.mean), v(c.offPost.mean), d(offDelta)],
+      [{ text: "Diff-in-diff", cls: "total" }, { text: "", cls: "total" }, { text: "", cls: "total" }, { text: d(r.estimate), cls: "total" }]
+    ], { caption: pct ? "Conversion rate" : "Mean", cls: "narrow" }));
+    out.appendChild(table(["Statistic", "Value"], [
+      ["Estimate", d(r.estimate)],
+      ["Standard error", pct ? fmt(r.se * 100, 3) + " pp" : fmt(r.se, 3)],
+      ["z-score", minus(fmt(r.z, 3))],
+      ["p-value", fmt(r.p, 3)]
+    ], { cls: "narrow" }));
+  }
+
+  // ---------- Benchmark schedule ----------
+  function renderBmk(out, r, fileName) {
+    if (!r.rows.length) { out.appendChild(el("p", { class: "error" }, "No block starts inside the schedule period. Check the dates.")); return; }
+    var name = String(fileName || "").trim().replace(/[^A-Za-z0-9 _-]+/g, "_").replace(/_+/g, "_").replace(/^[_ ]+|[_ ]+$/g, "") || "benchmark_schedule";
+    out.appendChild(el("p", { class: "summary" }, r.rows.length + " blocks (" + r.cycleType + "), from " + r.rows[0].startText + " to " + r.rows[r.rows.length - 1].endText + ". The download started; use the button if it did not."));
+    var btn = el("button", { type: "button" }, "Download " + name + ".xlsx");
+    btn.addEventListener("click", function () { downloadXlsx(r, name); });
+    out.appendChild(btn);
+    out.appendChild(table(r.columns, r.rows.slice(0, 20).map(function (x) {
+      return [x.startText, x.endText, x.benchmark ? "TRUE" : "FALSE", x.onOff];
+    }), { caption: "First 20 blocks" }));
+    downloadXlsx(r, name);
   }
 
   // Dates go in as Excel serial numbers with a date format, so the browser's time zone cannot shift them.
   function serial(t) { return t / 86400000 + 25569; }
   function downloadXlsx(r, name) {
-    if (typeof XLSX === "undefined") { alertBox("The Excel library did not load. Check your connection and try again."); return; }
+    if (typeof XLSX === "undefined") { $("result").appendChild(el("p", { class: "error" }, "The Excel library did not load. Reload the page and try again.")); return; }
     var aoa = [r.columns];
     r.rows.forEach(function (x) { aoa.push([serial(x.start), serial(x.end), x.benchmark, x.onOff]); });
     var ws = XLSX.utils.aoa_to_sheet(aoa);
@@ -209,7 +342,6 @@
     XLSX.utils.book_append_sheet(wb, ws, "Sheet1");
     XLSX.writeFile(wb, name + ".xlsx");
   }
-  function alertBox(msg) { $("result").appendChild(el("p", { class: "error" }, msg)); }
 
   // ---------- Routing (#tool-id) ----------
   function route() {

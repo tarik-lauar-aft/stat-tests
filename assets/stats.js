@@ -73,6 +73,8 @@
   var GRID_GAINS = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6];
 
   function invalid(msg) { return { ok: false, error: msg }; }
+  function thousands(n) { return String(Math.trunc(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); }
+  function testText(s) { return s.label + ", p ≤ " + s.alpha; }
 
   // ---------- Simulators ----------
   // kind: "binary" (base = conversion rate, 0-1) or "continuous" (base = revenue per call, std = its std dev)
@@ -113,7 +115,7 @@
     return { ok: true, calls: calls, base: base, std: std, baseText: baseText };
   }
 
-  function signed(g, sign) { return (sign < 0 ? "-" : "+") + g + "%"; }
+  function signed(g, sign) { return (sign < 0 ? "−" : "+") + g + "%"; }
 
   // Without a gain estimate: sensitivity table, rows = ON share, columns = gain from 1% to 6% (or -1% to -6%)
   function sensitivity(kind, input) {
@@ -135,9 +137,8 @@
       rows.push({ split: SPLITS[x], label: SPLIT_LABELS[x], cells: cells });
     }
     var total = SPLITS.length * GRID_GAINS.length;
-    var summary = "Results for " + s.label + " test: " +
-      count + " of " + total + " scenarios significant for " + Math.trunc(b.calls) + " calls and " + b.baseText +
-      " with pvalue <= " + s.alpha + ".";
+    var summary = count + " of " + total + " scenarios are significant (" + testText(s) + ") for " +
+      thousands(b.calls) + " calls and " + b.baseText + ".";
     return {
       ok: true, type: "grid", summary: summary, alpha: s.alpha, seDigits: seDigits,
       gainLabels: GRID_GAINS.map(function (g) { return signed(g, sign); }),
@@ -156,7 +157,7 @@
     if (kind === "binary" && sign < 0 && g.value >= 100) return invalid("A decrease must be smaller than 100%.");
     var factor = 1 + sign * g.value / 100;
     var seDigits = kind === "binary" ? 5 : 3;
-    var gainLabel = (sign < 0 ? "-" : "") + g.text + "%";
+    var gainLabel = (sign < 0 ? "−" : "+") + g.text + "%";
     var rows = [];
     for (var x = 0; x < SPLITS.length; x++) {
       var r = scenarioZ(kind, b.calls, SPLITS[x], b.base, b.std, factor);
@@ -164,10 +165,9 @@
       rows.push({ scenario: SPLIT_LABELS[x], se: round(r.se, seDigits), z: round(r.z, 3), p: pv, significant: pv <= s.alpha });
     }
     var count = rows.filter(function (r) { return r.significant; }).length;
-    var summary = "Results for " + s.label + " test: " +
-      count + " of " + rows.length + " scenarios significant for " + Math.trunc(b.calls) + " calls, " + b.baseText +
-      " and estimated gain of " + gainLabel + " with pvalue <= " + s.alpha + ".";
-    return { ok: true, type: "list", summary: summary, alpha: s.alpha, columns: ["Split", "Standard Error", "Z-score", "pValue"], rows: rows };
+    var summary = count + " of " + rows.length + " scenarios are significant (" + testText(s) + ") for " +
+      thousands(b.calls) + " calls, " + b.baseText + " and an expected gain of " + gainLabel + ".";
+    return { ok: true, type: "list", summary: summary, alpha: s.alpha, columns: ["ON share", "Standard error", "z-score", "p-value"], rows: rows };
   }
 
   // ---------- Validators ----------
@@ -181,10 +181,9 @@
   function validationResult(z, s, sign) {
     var pv = pValue(z, s.ttype, sign);
     var pass = pv <= s.alpha;
-    var label = s.label;
     return {
       ok: true, p: pv, z: z, pass: pass,
-      summary: "Pvalue: " + pv + ". The conditions informed " + (pass ? "pass" : "fail") + " the " + label + " pvalue test."
+      summary: (pass ? "Passes" : "Fails") + " the " + s.label + " test (p ≤ " + s.alpha + ")."
     };
   }
 
@@ -210,6 +209,53 @@
     }
     var se = Math.sqrt((onStd * onStd) / onCalls + (offStd * offStd) / offCalls);
     return validationResult((onRev - offRev) / se, s, direction(input.direction));
+  }
+
+  // ---------- Difference-in-differences ----------
+  // Two periods (pre, post) x two groups (ON, OFF). Estimate = (ON post - ON pre) - (OFF post - OFF pre).
+  // The four cells are treated as independent samples: SE = sqrt(sum of each cell's variance of the mean).
+  // Binary: variance of a proportion = p(1-p)/n. Continuous: sd^2/n.
+  function didResult(cells, est, se, s, sign, unit) {
+    var z = est / se;
+    var pv = pValue(z, s.ttype, sign);
+    var pass = pv <= s.alpha;
+    return {
+      ok: true, p: pv, z: z, se: se, estimate: est, pass: pass, unit: unit, cells: cells,
+      summary: (pass ? "Passes" : "Fails") + " the " + s.label + " test (p ≤ " + s.alpha + ")."
+    };
+  }
+
+  function validateDidBinary(input) {
+    var s = testSettings(input.testType);
+    var keys = ["onPre", "onPost", "offPre", "offPost"];
+    var c = {};
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var n = parseVolume(input[k + "Calls"]);
+      var p = parsePercentText(input[k + "Cr"]).value / 100;
+      if (!(n > 0) || !(p > 0) || !(p < 1)) return invalid("Fill in volume and CR for all four cells (ON and OFF, pre and post) with positive numbers. CR must be below 100%.");
+      c[k] = { n: n, mean: p, variance: p * (1 - p) / n };
+    }
+    var est = (c.onPost.mean - c.onPre.mean) - (c.offPost.mean - c.offPre.mean);
+    var se = Math.sqrt(c.onPre.variance + c.onPost.variance + c.offPre.variance + c.offPost.variance);
+    return didResult(c, est, se, s, direction(input.direction), "pp");
+  }
+
+  function validateDidContinuous(input) {
+    var s = testSettings(input.testType);
+    var keys = ["onPre", "onPost", "offPre", "offPost"];
+    var c = {};
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      var n = parseVolume(input[k + "Calls"]);
+      var m = parseDecimal(input[k + "Mean"]);
+      var sd = parseDecimal(input[k + "Std"]);
+      if (!(n > 0) || !isFinite(m) || input[k + "Mean"] === "" || !(sd > 0)) return invalid("Fill in volume, mean and std dev for all four cells (ON and OFF, pre and post). Volume and std dev must be positive.");
+      c[k] = { n: n, mean: m, sd: sd, variance: sd * sd / n };
+    }
+    var est = (c.onPost.mean - c.onPre.mean) - (c.offPost.mean - c.offPre.mean);
+    var se = Math.sqrt(c.onPre.variance + c.onPost.variance + c.offPre.variance + c.offPost.variance);
+    return didResult(c, est, se, s, direction(input.direction), "");
   }
 
   // ---------- Benchmark planning generator ----------
@@ -322,6 +368,7 @@
     simulateBinaryWithGain: function (i) { return simulateWithGain("binary", i); },
     simulateContinuousWithGain: function (i) { return simulateWithGain("continuous", i); },
     validateBinary: validateBinary, validateContinuous: validateContinuous,
+    validateDidBinary: validateDidBinary, validateDidContinuous: validateDidContinuous,
     benchmarkPlanning: benchmarkPlanning
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
