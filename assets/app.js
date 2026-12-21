@@ -27,6 +27,8 @@
     { id: "planning", icon: "planning", title: "Planning", note: "Scheduling a test before it starts" }
   ];
 
+  // Tools with hidden: true stay in the code but are not shown on the site (index, routes, methods page).
+  // To show one again, remove its hidden flag and the hidden attribute of its methods section in index.html.
   var TOOLS = [
     {
       id: "binary-simulator", icon: "grid", blurb: "Which ON share and gain would reach significance, as a heat map.", ref: "simulators", group: "binary", short: "Simulator without gain estimate",
@@ -50,7 +52,7 @@
       run: function (v) { return Stats.validateBinary(v); }
     },
     {
-      id: "binary-periods", icon: "periods", blurb: "Is the change between pre, during and post significant?", ref: "periods", group: "binary", short: "Period comparison",
+      id: "binary-periods", hidden: true, icon: "periods", blurb: "Is the change between pre, during and post significant?", ref: "periods", group: "binary", short: "Period comparison",
       title: "Binary period comparison", kind: "did",
       desc: "Is the difference in conversion rate between periods significant, in either direction? Two-tailed test, p\u00a0≤\u00a00.05. Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5", true]],
@@ -79,7 +81,7 @@
       run: function (v) { return Stats.validateContinuous(v); }
     },
     {
-      id: "continuous-periods", icon: "periods", blurb: "Is the change in the mean between periods significant?", ref: "periods", group: "continuous", short: "Period comparison",
+      id: "continuous-periods", hidden: true, icon: "periods", blurb: "Is the change in the mean between periods significant?", ref: "periods", group: "continuous", short: "Period comparison",
       title: "Continuous period comparison", kind: "did",
       desc: "Is the difference in the mean between periods significant, in either direction? Two-tailed test, p\u00a0≤\u00a00.05. Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Mean", "Mean", "50"], ["Std", "Std dev", "120"]],
@@ -147,7 +149,7 @@
     if (g.note) head.appendChild(el("p", null, g.note));
     sec.appendChild(head);
     var ul = el("ul", { class: "entries" });
-    TOOLS.filter(function (t) { return t.group === g.id; }).forEach(function (t) {
+    TOOLS.filter(function (t) { return t.group === g.id && !t.hidden; }).forEach(function (t) {
       var li = el("li");
       var a = el("a", { href: "#" + t.id });
       a.appendChild(icon(t.icon, "tile"));
@@ -460,7 +462,7 @@
   function route() {
     var id = location.hash.replace(/^#/, "");
     var parts = id.split("/");
-    var t = TOOLS.filter(function (x) { return x.id === id; })[0];
+    var t = TOOLS.filter(function (x) { return x.id === id && !x.hidden; })[0];
     var methods = parts[0] === "methods";
     $("home").hidden = !!t || methods;
     $("tool").hidden = !t;

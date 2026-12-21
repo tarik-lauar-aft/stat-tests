@@ -20,7 +20,7 @@
       <div class="hero">
         <div class="hero-text">
           <h1>Know whether the difference is real</h1>
-          <p class="lead">Significance tests for experiments that split traffic between ON and OFF: plan how much volume a new queue needs, check whether a running one still holds, compare periods, and build the ON/OFF schedule.</p>
+          <p class="lead">Significance tests for experiments that split traffic between ON and OFF: plan how much volume a new queue needs, check whether a running one still holds, and build the ON/OFF schedule.</p>
           <p class="hero-links"><a class="button-link" href="#binary-simulator">Open the simulator</a> <a href="#methods">How each test decides significance</a></p>
         </div>
         <figure class="hero-example" id="hero-example" aria-label="Example result"></figure>
@@ -43,10 +43,12 @@
             <dd>Both use the same critical value, |z|&nbsp;≥&nbsp;1.645. Two-tailed p = 2 × min(p single-tailed, 1 − p single-tailed), so it is double the single-tailed p only when the result goes in the tested direction.</dd>
             <dt>Validators</dt>
             <dd>Always two-tailed, significant when p&nbsp;≤&nbsp;0.10. The result is already known, so a single-tailed test would have to pick its side after seeing the data. That doubles the false-positive rate: a single-tailed test at 0.05 on the side the result went gives exactly the same decisions as the two-tailed test at 0.10, with a p-value that only looks smaller.</dd>
+            <div data-tool="period-comparison" hidden>
             <dt>Period comparison</dt>
             <dd>Always two-tailed, significant when p&nbsp;≤&nbsp;0.05 (|z|&nbsp;≥&nbsp;1.96). It is a different test from the ON/OFF tests: it asks whether the periods differ, whichever way the metric moved, so it uses the standard threshold.</dd>
+            </div>
             <dt>Rounding</dt>
-            <dd>The p-value is rounded to 3 decimals before the comparison, so p = 0.100 passes the two-tailed test of the simulators and the validators, and p = 0.050 passes the period comparison.</dd>
+            <dd>The p-value is rounded to 3 decimals before the comparison, so p = 0.100 passes the two-tailed test of the simulators and the validators.</dd>
           </dl>
         </section>
         <section id="m-direction">
@@ -81,7 +83,7 @@
             <dd>z-test for the difference in means with unpooled standard error, using each group's own standard deviation.</dd>
           </dl>
         </section>
-        <section id="m-periods">
+        <section id="m-periods" hidden>
           <h2>Period comparison</h2>
           <dl>
             <dt>Threshold</dt>
