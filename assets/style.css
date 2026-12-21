@@ -76,6 +76,20 @@ main { padding: 3rem var(--gutter) 4.5rem; }
 h1 { font-size: clamp(2rem, 1.4rem + 2.2vw, 2.75rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 0.75rem; text-wrap: balance; }
 .lead { color: var(--muted); max-width: var(--measure); margin: 0 0 2rem; font-size: 1.125rem; line-height: 1.6; }
 
+/* ---------- Icons ---------- */
+.icon { display: inline-flex; width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
+.icon svg { width: 100%; height: 100%; }
+.icon.tile { width: 2.5rem; height: 2.5rem; padding: 0.55rem; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.icon.tile-lg { width: 3rem; height: 3rem; padding: 0.65rem; border-radius: 12px; }
+.methods-link { display: inline-flex; align-items: center; gap: 0.45rem; }
+.methods-link .icon { width: 1.15rem; height: 1.15rem; }
+#tool-title { display: flex; align-items: center; gap: 0.9rem; }
+.group-icon { color: var(--accent); width: 1.25rem; height: 1.25rem; margin-right: 0.5rem; vertical-align: -0.22em; }
+button.with-icon { display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; }
+button.with-icon .icon { width: 1.1rem; height: 1.1rem; }
+.verdict .status { display: inline-flex; align-items: center; gap: 0.4rem; }
+.verdict .status .icon { width: 1.2rem; height: 1.2rem; }
+
 /* ---------- Home ---------- */
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 3rem; align-items: center; padding-bottom: 3rem; }
 .hero .lead { margin-bottom: 1.5rem; }
@@ -95,9 +109,13 @@ h1 { font-size: clamp(2rem, 1.4rem + 2.2vw, 2.75rem); line-height: 1.1; font-wei
 .entries { list-style: none; margin: 0; padding: 0; }
 .entries li { border-top: 1px solid var(--line); }
 .entries li:last-child { border-bottom: 1px solid var(--line); }
-.entries a { display: block; padding: 0.8rem 0 0.15rem; font-weight: 600; color: var(--ink); text-decoration: none; }
-.entries p { margin: 0 0 0.8rem; color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
-.entries li:hover a, .entries a:focus-visible { color: var(--accent); }
+.entries a { display: flex; gap: 0.85rem; align-items: flex-start; padding: 0.85rem 0; color: var(--ink); text-decoration: none; }
+.entries .entry-text { display: flex; flex-direction: column; gap: 0.1rem; }
+.entries strong { font-weight: 600; }
+.entries .entry-blurb { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
+.entries a:hover strong, .entries a:focus-visible strong { color: var(--accent); }
+.entries a:hover .icon.tile { background: var(--accent); color: #fff; }
+.entries .icon.tile { transition: background 0.12s, color 0.12s; }
 
 /* ---------- Methods page ---------- */
 .methods section { display: grid; grid-template-columns: 14rem minmax(0, 1fr); gap: 0 2.5rem; border-top: 1px solid var(--line); padding: 1.5rem 0 1.5rem 1rem; scroll-margin-top: 1rem; }
@@ -210,8 +228,12 @@ table.book.heat td.nsig { background: var(--nsig-bg); }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 900px) {
-  .hero { grid-template-columns: 1fr; gap: 2rem; }
-  .tool-index { grid-template-columns: 1fr; gap: 2rem; }
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .hero-example { padding: 1rem 0.75rem 0.85rem; }
+  .hero-example table.book.heat { border-spacing: 2px; }
+  .hero-example table.book.heat td { padding: 0.45rem 0.15rem; font-size: 0.75rem; }
+  .hero-example table.book.heat th { font-size: 0.75rem; padding: 0.3rem 0.15rem; }
+  .tool-index { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 }
 @media (max-width: 760px) {
   :root { --gutter: 1rem; }

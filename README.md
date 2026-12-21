@@ -75,6 +75,8 @@ Both rules use the same critical value (|z| ≥ 1.645). The two-tailed test is t
 | `assets/vendor/` | SheetJS library and its license |
 | `assets/fonts/` | Onest variable font (SIL Open Font License, `OFL.txt`), served from the repo |
 
+Icons are from [Lucide](https://lucide.dev) (ISC license), inlined in `assets/app.js`.
+
 The Excel file is built with [SheetJS](https://sheetjs.com/) (`xlsx` 0.18.5, Apache-2.0), bundled in `assets/vendor/` so the site does not depend on an external CDN.
 
 ## Fonts
