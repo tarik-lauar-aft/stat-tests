@@ -5,12 +5,12 @@
   // ---------- Shared fields ----------
   var TEST_TYPE = {
     name: "testType", label: "Test type", type: "select",
-    options: [["Two-Tailed", "Two-tailed, p ≤ 0.10"], ["Single-Tailed", "Single-tailed in the expected direction, p ≤ 0.05"]]
+    options: [["Two-Tailed", "Two-tailed, p ≤ 0.10"], ["Single-Tailed", "Single-tailed in the direction of the gain, p ≤ 0.05"]]
   };
   var DIRECTION = {
     name: "direction", label: "Expected effect of ON", type: "select",
     options: [["increase", "Increase (sales, revenue)"], ["decrease", "Decrease (cancellations, ARPU loss)"]],
-    help: "Sets the sign of the gain and the side of the single-tailed test."
+    help: "Sets the sign of the gains in the table: +1% to +6% or −1% to −6%."
   };
   function num(name, label, ph) { return { name: name, label: label, ph: ph }; }
   // Percentage field: the % sign is shown inside the box, so only the number is typed
@@ -45,8 +45,8 @@
     {
       id: "binary-validator", ref: "validators", group: "binary", short: "Validator",
       title: "Binary validator", kind: "val",
-      desc: "Does an existing queue still hold significance? Two-proportion z-test with pooled standard error.",
-      fields: [num("onCalls", "ON call volume", "80,000"), pct("onCr", "ON conversion rate", "5.4"), num("offCalls", "OFF call volume", "20,000"), pct("offCr", "OFF conversion rate", "5"), DIRECTION, TEST_TYPE],
+      desc: "Does an existing queue still hold significance? Two-proportion z-test with pooled standard error, two-tailed, p ≤ 0.10.",
+      fields: [num("onCalls", "ON call volume", "80,000"), pct("onCr", "ON conversion rate", "5.4"), num("offCalls", "OFF call volume", "20,000"), pct("offCr", "OFF conversion rate", "5")],
       run: function (v) { return Stats.validateBinary(v); }
     },
     {
@@ -74,8 +74,8 @@
     {
       id: "continuous-validator", ref: "validators", group: "continuous", short: "Validator",
       title: "Continuous validator", kind: "val",
-      desc: "Does an existing queue still hold significance? z-test for the difference in means, unpooled standard error.",
-      fields: [num("onCalls", "ON call volume", "80,000"), num("onRevCall", "ON revenue per call", "51.3"), num("onStdRevCall", "ON std dev of revenue per call", "100"), num("offCalls", "OFF call volume", "20,000"), num("offRevCall", "OFF revenue per call", "50"), num("offStdRevCall", "OFF std dev of revenue per call", "105"), DIRECTION, TEST_TYPE],
+      desc: "Does an existing queue still hold significance? z-test for the difference in means with unpooled standard error, two-tailed, p ≤ 0.10.",
+      fields: [num("onCalls", "ON call volume", "80,000"), num("onRevCall", "ON revenue per call", "51.3"), num("onStdRevCall", "ON std dev of revenue per call", "100"), num("offCalls", "OFF call volume", "20,000"), num("offRevCall", "OFF revenue per call", "50"), num("offStdRevCall", "OFF std dev of revenue per call", "105")],
       run: function (v) { return Stats.validateContinuous(v); }
     },
     {

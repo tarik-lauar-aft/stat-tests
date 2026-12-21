@@ -33,14 +33,16 @@
         <section id="m-thresholds">
           <h2>Thresholds and tails</h2>
           <dl>
-            <dt>Simulators and validators</dt>
+            <dt>Simulators</dt>
             <dd>Two-tailed by default, significant when p ≤ 0.10. The gain is a continuous value that can be negative, so the alternative hypothesis is that ON is different from OFF.</dd>
-            <dd>Single-tailed is optional, significant when p ≤ 0.05, testing only the expected direction: ON &gt; OFF for an increase, ON &lt; OFF for a decrease. A result in the opposite direction never passes.</dd>
+            <dd>Single-tailed is optional, significant when p ≤ 0.05, testing the direction of the gain. Here the direction comes from the hypothesis, set before any data, which is what makes a single-tailed test valid.</dd>
             <dd>Both use the same critical value, |z| ≥ 1.645. Two-tailed p = 2 × min(p single-tailed, 1 − p single-tailed), so it is double the single-tailed p only when the result goes in the tested direction.</dd>
+            <dt>Validators</dt>
+            <dd>Always two-tailed, significant when p ≤ 0.10. The result is already known, so a single-tailed test would have to pick its side after seeing the data. That doubles the false-positive rate: a single-tailed test at 0.05 on the side the result went gives exactly the same decisions as the two-tailed test at 0.10, with a p-value that only looks smaller.</dd>
             <dt>Period comparison</dt>
             <dd>Always two-tailed, significant when p ≤ 0.05 (|z| ≥ 1.96). It is a different test from the ON/OFF tests: it asks whether the periods differ, whichever way the metric moved, so it uses the standard threshold.</dd>
             <dt>Rounding</dt>
-            <dd>The p-value is rounded to 3 decimals before the comparison, so p = 0.100 passes the simulators and validators, and p = 0.050 passes the period comparison.</dd>
+            <dd>The p-value is rounded to 3 decimals before the comparison, so p = 0.100 passes the two-tailed test of the simulators and the validators, and p = 0.050 passes the period comparison.</dd>
           </dl>
         </section>
         <section id="m-direction">
@@ -48,14 +50,14 @@
           <dl>
             <dt>Increase or decrease</dt>
             <dd>Increase when the metric should go up with ON (sales, revenue). Decrease when it should go down (cancellations, ARPU loss).</dd>
-            <dd>In the simulators without a gain estimate it sets the sign of the gains in the table (+1% to +6% or −1% to −6%). In the simulators with a gain estimate there is no such field: the sign of the gain you type sets it (−4 for a decrease). In the validators it only matters for the single-tailed test, where it sets the side being tested; in the two-tailed test it changes nothing.</dd>
+            <dd>Only the simulators without a gain estimate ask for it: it sets the sign of the gains in the table (+1% to +6% or −1% to −6%). In the simulators with a gain estimate, the sign of the gain you type sets it (−4 for a decrease). The validators do not ask for it: they are always two-tailed.</dd>
           </dl>
         </section>
         <section id="m-simulators">
           <h2>Simulators</h2>
           <dl>
             <dt>Threshold</dt>
-            <dd>Two-tailed, p ≤ 0.10 (default), or single-tailed in the expected direction, p ≤ 0.05. See <a href="#methods/thresholds">thresholds and tails</a>.</dd>
+            <dd>Two-tailed, p ≤ 0.10 (default), or single-tailed in the direction of the gain, p ≤ 0.05. See <a href="#methods/thresholds">thresholds and tails</a>.</dd>
             <dt>What they assume</dt>
             <dd>ON = OFF × (1 + gain), with a negative gain for a decrease. The continuous simulators use the same standard deviation for ON and OFF.</dd>
             <dt>What they are not</dt>
@@ -68,7 +70,7 @@
           <h2>Validators</h2>
           <dl>
             <dt>Threshold</dt>
-            <dd>Two-tailed, p ≤ 0.10 (default), or single-tailed in the expected direction, p ≤ 0.05. See <a href="#methods/thresholds">thresholds and tails</a>.</dd>
+            <dd>Always two-tailed, p ≤ 0.10. See <a href="#methods/thresholds">thresholds and tails</a> for why there is no single-tailed option.</dd>
             <dt>Binary</dt>
             <dd>Two-proportion z-test with pooled standard error.</dd>
             <dt>Continuous</dt>

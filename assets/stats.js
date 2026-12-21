@@ -175,13 +175,15 @@
   // ---------- Validators ----------
   function pValue(z, ttype, sign) {
     // Two-tailed: H1 ON != OFF.
-    // Single-tailed: H1 in the expected direction (ON > OFF for increase, ON < OFF for decrease);
+    // Single-tailed: H1 on the side given by sign (+1: ON > OFF, -1: ON < OFF);
     // a result in the opposite direction never passes.
     return ttype === 2 ? round(2 * (1 - normCdf(Math.abs(z))), 3) : round(1 - normCdf(sign * z), 3);
   }
 
-  function validationResult(z, s, sign) {
-    var pv = pValue(z, s.ttype, sign);
+  // Validators are always two-tailed (p <= 0.10): the result is already known, and choosing a side
+  // after seeing it would double the false-positive rate of a single-tailed test.
+  function validationResult(z, s) {
+    var pv = pValue(z, 2, 1);
     var pass = pv <= s.alpha;
     return {
       ok: true, p: pv, z: z, pass: pass,
@@ -190,7 +192,7 @@
   }
 
   function validateBinary(input) {
-    var s = testSettings(input.testType);
+    var s = testSettings("Two-Tailed");
     var onCalls = parseVolume(input.onCalls), offCalls = parseVolume(input.offCalls);
     var onCr = parsePercentText(input.onCr).value / 100, offCr = parsePercentText(input.offCr).value / 100;
     if (!(onCalls > 0) || !(offCalls > 0) || !(onCr > 0) || !(offCr > 0)) {
@@ -198,11 +200,11 @@
     }
     var psp = ((onCalls * onCr) + (offCalls * offCr)) / (onCalls + offCalls);
     var se = Math.sqrt(psp * (1 - psp) * ((1 / onCalls) + (1 / offCalls)));
-    return validationResult((onCr - offCr) / se, s, direction(input.direction));
+    return validationResult((onCr - offCr) / se, s);
   }
 
   function validateContinuous(input) {
-    var s = testSettings(input.testType);
+    var s = testSettings("Two-Tailed");
     var onCalls = parseVolume(input.onCalls), offCalls = parseVolume(input.offCalls);
     var onRev = parseDecimal(input.onRevCall), offRev = parseDecimal(input.offRevCall);
     var onStd = parseDecimal(input.onStdRevCall), offStd = parseDecimal(input.offStdRevCall);
@@ -210,7 +212,7 @@
       return invalid("Fill in all fields with positive numbers.");
     }
     var se = Math.sqrt((onStd * onStd) / onCalls + (offStd * offStd) / offCalls);
-    return validationResult((onRev - offRev) / se, s, direction(input.direction));
+    return validationResult((onRev - offRev) / se, s);
   }
 
   // ---------- Period comparison (one group, before/after) ----------
