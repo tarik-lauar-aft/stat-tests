@@ -125,7 +125,7 @@ table.book.narrow { min-width: 20rem; }
 .legend .key.nsig { background: var(--nsig-bg); color: var(--nsig-ink); margin-left: 0.75rem; }
 
 .colophon { border-top: 1px solid var(--rule); padding: 1.25rem 1.5rem 2.5rem; color: var(--graphite); font-size: 0.8125rem; }
-.colophon p { max-width: var(--measure); margin: 0 0 0.4rem; }
+.colophon p { margin: 0 0 0.4rem; }
 
 @media (max-width: 760px) {
   main { padding: 1.75rem 1rem 2.5rem; }
