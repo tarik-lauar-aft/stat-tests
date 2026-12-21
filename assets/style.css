@@ -103,9 +103,13 @@ button.with-icon .icon { width: 1.1rem; height: 1.1rem; }
 .hero-example .table-wrap { margin: 0; }
 .hero-example figcaption { margin-top: 0.75rem; font-size: 0.8125rem; color: var(--muted); line-height: 1.5; }
 
-.tool-index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; border-top: 1px solid var(--line); padding-top: 2.25rem; }
+/* Each group spans two shared rows (head, list), so every list starts at the same height */
+.tool-index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; column-gap: 2.5rem; row-gap: 0; border-top: 1px solid var(--line); padding-top: 2.25rem; }
+.tool-index .group { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
 .group-head h2 { font-size: 1.125rem; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
 .group-head p { color: var(--muted); font-size: 0.875rem; margin: 0.2rem 0 0.9rem; }
+.group-head { padding-bottom: 0.9rem; }
+.group-head p { margin-bottom: 0; }
 .entries { list-style: none; margin: 0; padding: 0; }
 .entries li { border-top: 1px solid var(--line); }
 .entries li:last-child { border-bottom: 1px solid var(--line); }
@@ -233,7 +237,8 @@ table.book.heat td.nsig { background: var(--nsig-bg); }
   .hero-example table.book.heat { border-spacing: 2px; }
   .hero-example table.book.heat td { padding: 0.45rem 0.15rem; font-size: 0.75rem; }
   .hero-example table.book.heat th { font-size: 0.75rem; padding: 0.3rem 0.15rem; }
-  .tool-index { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
+  .tool-index { grid-template-columns: minmax(0, 1fr); }
+  .tool-index .group { margin-bottom: 2rem; }
 }
 @media (max-width: 760px) {
   :root { --gutter: 1rem; }

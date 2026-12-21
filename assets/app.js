@@ -22,9 +22,9 @@
     options: [["2", "Pre and post"], ["3", "Pre, during and post"]] };
 
   var GROUPS = [
-    { id: "binary", icon: "binary", title: "Binary metrics", note: "Conversion rate, retention rate, any yes/no outcome per call" },
+    { id: "binary", icon: "binary", title: "Binary metrics", note: "Conversion, retention, any yes/no outcome" },
     { id: "continuous", icon: "continuous", title: "Continuous metrics", note: "Revenue per call, ARPU, handle time" },
-    { id: "planning", icon: "planning", title: "Planning", note: "" }
+    { id: "planning", icon: "planning", title: "Planning", note: "Scheduling a test before it starts" }
   ];
 
   var TOOLS = [
