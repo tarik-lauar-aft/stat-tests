@@ -73,8 +73,13 @@ Both rules use the same critical value (|z| ≥ 1.645). The two-tailed test is t
 | `assets/app.js` | Forms, results and the Excel download |
 | `assets/style.css` | Styles |
 | `assets/vendor/` | SheetJS library and its license |
+| `assets/fonts/` | Onest variable font (SIL Open Font License, `OFL.txt`), served from the repo |
 
 The Excel file is built with [SheetJS](https://sheetjs.com/) (`xlsx` 0.18.5, Apache-2.0), bundled in `assets/vendor/` so the site does not depend on an external CDN.
+
+## Fonts
+
+Text uses PolySans when it is installed on the computer viewing the page; the site never downloads or distributes it, because it is a commercial font. Everywhere else, and always for numbers, the site uses Onest (SIL Open Font License, bundled in `assets/fonts/`), which has tabular figures and the ≤ ≥ − × signs. No font or script is loaded from third parties.
 
 ## Run locally
 

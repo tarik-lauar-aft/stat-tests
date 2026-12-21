@@ -29,28 +29,28 @@
 
   var TOOLS = [
     {
-      id: "binary-simulator", ref: "simulators", group: "binary", short: "Simulator without gain estimate",
+      id: "binary-simulator", blurb: "Which ON share and gain would reach significance, as a heat map.", ref: "simulators", group: "binary", short: "Simulator without gain estimate",
       title: "Binary simulator without gain estimate", kind: "sim",
       desc: "Is a new queue viable? Sensitivity tables of p-value, z-score and standard error, by ON share (80% to 50%) and gain (1% to 6%, in steps of 0.5%).",
       fields: [num("calls", "Call volume", "20,000"), pct("cr", "Conversion rate, current (OFF)", "5"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.sensitivityBinary(v); }
     },
     {
-      id: "binary-simulator-gain", ref: "simulators", group: "binary", short: "Simulator with gain estimate",
+      id: "binary-simulator-gain", blurb: "The p-value for each ON share, for the gain you expect.", ref: "simulators", group: "binary", short: "Simulator with gain estimate",
       title: "Binary simulator with gain estimate", kind: "sim",
       desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
       fields: [num("calls", "Call volume", "20,000"), pct("cr", "Conversion rate, current (OFF)", "5"), SIGNED_GAIN, TEST_TYPE],
       run: function (v) { return Stats.simulateBinaryWithGain(v); }
     },
     {
-      id: "binary-validator", ref: "validators", group: "binary", short: "Validator",
+      id: "binary-validator", blurb: "Does a running queue still hold? Two-proportion z-test.", ref: "validators", group: "binary", short: "Validator",
       title: "Binary validator", kind: "val",
       desc: "Does an existing queue still hold significance? Two-proportion z-test with pooled standard error, two-tailed, p\u00a0≤\u00a00.10.",
       fields: [num("onCalls", "ON call volume", "80,000"), pct("onCr", "ON conversion rate", "5.4"), num("offCalls", "OFF call volume", "20,000"), pct("offCr", "OFF conversion rate", "5")],
       run: function (v) { return Stats.validateBinary(v); }
     },
     {
-      id: "binary-periods", ref: "periods", group: "binary", short: "Period comparison",
+      id: "binary-periods", blurb: "Is the change between pre, during and post significant?", ref: "periods", group: "binary", short: "Period comparison",
       title: "Binary period comparison", kind: "did",
       desc: "Is the difference in conversion rate between periods significant, in either direction? Two-tailed test, p\u00a0≤\u00a00.05. Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5", true]],
@@ -58,28 +58,28 @@
       run: function (v) { return Stats.comparePeriodsBinary(v); }
     },
     {
-      id: "continuous-simulator", ref: "simulators", group: "continuous", short: "Simulator without gain estimate",
+      id: "continuous-simulator", blurb: "The same heat map, for revenue per call or any average.", ref: "simulators", group: "continuous", short: "Simulator without gain estimate",
       title: "Continuous simulator without gain estimate", kind: "sim",
       desc: "Is a new queue viable? Sensitivity tables of p-value, z-score and standard error, by ON share (80% to 50%) and gain (1% to 6%, in steps of 0.5%).",
       fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), DIRECTION, TEST_TYPE],
       run: function (v) { return Stats.sensitivityContinuous(v); }
     },
     {
-      id: "continuous-simulator-gain", ref: "simulators", group: "continuous", short: "Simulator with gain estimate",
+      id: "continuous-simulator-gain", blurb: "The p-value for each ON share, for the gain you expect.", ref: "simulators", group: "continuous", short: "Simulator with gain estimate",
       title: "Continuous simulator with gain estimate", kind: "sim",
       desc: "Is a new queue viable for the gain you expect? The p-value for each ON share, 80% to 50%.",
       fields: [num("calls", "Call volume", "20,000"), num("revCall", "Revenue per call, current (OFF)", "50"), num("stdRevCall", "Std dev of revenue per call", "120"), SIGNED_GAIN, TEST_TYPE],
       run: function (v) { return Stats.simulateContinuousWithGain(v); }
     },
     {
-      id: "continuous-validator", ref: "validators", group: "continuous", short: "Validator",
+      id: "continuous-validator", blurb: "Does a running queue still hold? z-test for two means.", ref: "validators", group: "continuous", short: "Validator",
       title: "Continuous validator", kind: "val",
       desc: "Does an existing queue still hold significance? z-test for the difference in means with unpooled standard error, two-tailed, p\u00a0≤\u00a00.10.",
       fields: [num("onCalls", "ON call volume", "80,000"), num("onRevCall", "ON revenue per call", "51.3"), num("onStdRevCall", "ON std dev of revenue per call", "100"), num("offCalls", "OFF call volume", "20,000"), num("offRevCall", "OFF revenue per call", "50"), num("offStdRevCall", "OFF std dev of revenue per call", "105")],
       run: function (v) { return Stats.validateContinuous(v); }
     },
     {
-      id: "continuous-periods", ref: "periods", group: "continuous", short: "Period comparison",
+      id: "continuous-periods", blurb: "Is the change in the mean between periods significant?", ref: "periods", group: "continuous", short: "Period comparison",
       title: "Continuous period comparison", kind: "did",
       desc: "Is the difference in the mean between periods significant, in either direction? Two-tailed test, p\u00a0≤\u00a00.05. Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Mean", "Mean", "50"], ["Std", "Std dev", "120"]],
@@ -87,7 +87,7 @@
       run: function (v) { return Stats.comparePeriodsContinuous(v); }
     },
     {
-      id: "benchmark-planning", ref: "benchmark", group: "planning", short: "Benchmark schedule generator",
+      id: "benchmark-planning", blurb: "The ON/OFF schedule for a period, ready as an Excel file.", ref: "benchmark", group: "planning", short: "Benchmark schedule generator",
       title: "Benchmark schedule generator", kind: "bmk",
       desc: "The ON/OFF schedule for a period, as an Excel file. The end date is not included.",
       fields: [
@@ -115,6 +115,7 @@
 
   // ---------- Home: index grouped by metric type ----------
   var index = $("tool-index");
+  heroExample();
   GROUPS.forEach(function (g) {
     var sec = el("section", { class: "group" });
     var head = el("div", { class: "group-head" });
@@ -126,12 +127,26 @@
       var li = el("li");
       var a = el("a", { href: "#" + t.id }, t.short);
       li.appendChild(a);
-      li.appendChild(el("p", null, t.desc));
+      li.appendChild(el("p", null, t.blurb || t.desc));
       ul.appendChild(li);
     });
     sec.appendChild(ul);
     index.appendChild(sec);
   });
+
+  // ---------- Home: live example (real numbers, same heat map as the simulator) ----------
+  function heroExample() {
+    var fig = $("hero-example");
+    var r = Stats.sensitivityBinary({ calls: "150000", cr: "3.2", direction: "increase", testType: "Two-Tailed" });
+    if (!r.ok) return;
+    var keep = [0, 2, 4, 6, 8, 10]; // +1%, +2%, ..., +6% to keep the example compact
+    var head = ["ON share"].concat(keep.map(function (i) { return r.gainLabels[i]; }));
+    var rows = r.rows.map(function (row) {
+      return [row.label.replace(" / ", " · ").split(" · ")[0]].concat(keep.map(function (i) { var c = row.cells[i]; return sigCell(fmt(c.p, 3), c.significant); }));
+    });
+    fig.appendChild(table(head, rows, { cls: "heat" }));
+    fig.appendChild(el("figcaption", null, "p-values for 150,000 calls at 3.2% conversion. Green cells reach significance (two-tailed, p\u00a0≤\u00a00.10)."));
+  }
 
   // ---------- Tool view ----------
   var current = null;
@@ -238,7 +253,7 @@
     var otherFields = t.fields.filter(function (f) { return !f.layout; });
     function addField(f) {
       var id = "f-" + f.name;
-      var row = el("div", { class: "field" });
+      var row = el("div", { class: "field" + (f.wide ? " wide" : "") });
       var lab = el("label", { for: id }, f.label);
       if (f.pct) lab.appendChild(el("span", { class: "sr-only" }, ", in percent"));
       row.appendChild(lab);
@@ -327,7 +342,7 @@
           return [row.label].concat(row.cells.map(function (c) { return colored ? sigCell(value(c), c.significant) : value(c); }));
         });
       }
-      out.appendChild(table(head, grid(function (c) { return fmt(c.p, 3); }, true), { caption: "p-value", cls: "grid" }));
+      out.appendChild(table(head, grid(function (c) { return fmt(c.p, 3); }, true), { caption: "p-value", cls: "grid heat" }));
       out.appendChild(legend(r.alpha));
       out.appendChild(table(head, grid(function (c) { return fmt(c.z, 3); }, false), { caption: "z-score", cls: "grid" }));
       out.appendChild(table(head, grid(function (c) { return fmt(c.se, r.seDigits); }, false), { caption: "Standard error", cls: "grid" }));
@@ -340,12 +355,16 @@
   }
 
   // ---------- Validators ----------
+  // The answer first: status, then the p-value large, then the rule it was judged by
   function verdict(out, r) {
-    var v = el("p", { class: "verdict " + (r.pass ? "sig" : "nsig") });
-    v.appendChild(el("strong", null, r.pass ? "Significant" : "Not significant"));
-    v.appendChild(document.createTextNode(" p = " + fmt(r.p, 3)));
+    var v = el("div", { class: "verdict " + (r.pass ? "sig" : "nsig") });
+    v.appendChild(el("span", { class: "status" }, r.pass ? "Significant" : "Not significant"));
+    var big = el("p", { class: "pvalue" });
+    big.appendChild(el("span", { class: "p-label" }, "p ="));
+    big.appendChild(document.createTextNode(" " + fmt(r.p, 3)));
+    v.appendChild(big);
+    v.appendChild(el("p", { class: "rule" }, r.summary));
     out.appendChild(v);
-    out.appendChild(el("p", { class: "summary note" }, r.summary));
   }
 
   function renderVal(out, r) {

@@ -5,11 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Stat Tests</title>
   <meta name="description" content="Significance tests for ON/OFF experiments on call queues, and a benchmark schedule generator.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:ital,wght@0,400;0,600;0,700;1,400&display=swap">
+  <link rel="preload" href="assets/fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/style.css">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231f2328'/%3E%3Cpath d='M4 25 C11 25 12 7 16 7 C20 7 21 25 28 25' stroke='white' stroke-width='2.5' fill='none'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f5e6e'/%3E%3Cpath d='M5 24 C11 24 12 8 16 8 C20 8 21 24 27 24' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
   <header class="masthead">
@@ -19,9 +17,15 @@
 
   <main>
     <section id="home" class="view">
-      <h1>Stat Tests</h1>
-      <p class="lead">Significance tests for ON/OFF experiments on call queues, and a generator for the benchmark schedule. <a href="#methods">How each test decides significance</a>.</p>
-      <div id="tool-index"></div>
+      <div class="hero">
+        <div class="hero-text">
+          <h1>Know whether the difference is real</h1>
+          <p class="lead">Significance tests for experiments that split traffic between ON and OFF: plan how much volume a new queue needs, check whether a running one still holds, compare periods, and build the ON/OFF schedule.</p>
+          <p class="hero-links"><a class="button-link" href="#binary-simulator">Open the simulator</a> <a href="#methods">How each test decides significance</a></p>
+        </div>
+        <figure class="hero-example" id="hero-example" aria-label="Example result"></figure>
+      </div>
+      <div id="tool-index" class="tool-index"></div>
 
     </section>
 
@@ -106,14 +110,14 @@
       <nav class="crumbs"><a href="#">All tools</a> <span id="tool-group"></span></nav>
       <h1 id="tool-title"></h1>
       <p id="tool-desc" class="lead"></p>
-      <form id="tool-form" autocomplete="off" novalidate></form>
+      <div class="band"><form id="tool-form" autocomplete="off" novalidate></form></div>
       <p class="ref"><a id="tool-ref" href="#methods">How this test decides significance</a></p>
       <div id="result" aria-live="polite"></div>
     </section>
   </main>
 
   <footer class="colophon">
-    <p>Everything runs in your browser; nothing you type is sent anywhere. Volumes accept thousand separators (12,500 or 12.500), so they cannot have decimals. In percentage fields type only the number; the % sign is already there. A comma or a dot works as the decimal separator (3,5 or 3.5).</p>
+    <p>Everything runs in your browser; nothing you type is sent anywhere, and no third-party script or font is loaded. Volumes accept thousand separators (12,500 or 12.500), so they cannot have decimals. In percentage fields type only the number; the % sign is already there. A comma or a dot works as the decimal separator (3,5 or 3.5).</p>
     <p><a href="https://github.com/tariklruiz/stat-tests">Source code on GitHub</a></p>
   </footer>
 
