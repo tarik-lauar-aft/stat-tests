@@ -12,11 +12,14 @@
     options: [["increase", "Increase (sales, revenue)"], ["decrease", "Decrease (cancellations, ARPU loss)"]],
     help: "Sets the sign of the gain and the side of the single-tailed test."
   };
+  var DIRECTION_PERIODS = {
+    name: "direction", label: "Expected change", type: "select",
+    options: [["increase", "Increase (sales, revenue)"], ["decrease", "Decrease (cancellations, ARPU loss)"]],
+    help: "Sets the side of the single-tailed test: the later period above or below the earlier one."
+  };
   function num(name, label, ph) { return { name: name, label: label, ph: ph }; }
   // Percentage field: the % sign is shown inside the box, so only the number is typed
   function pct(name, label, ph) { return { name: name, label: label, ph: ph, pct: true }; }
-  var GROUPS_FIELD = { name: "groups", label: "Groups", type: "select", layout: true,
-    options: [["1", "One group: before/after"], ["2", "ON and OFF: diff-in-diff"]] };
   var PERIODS_FIELD = { name: "periods", label: "Periods", type: "select", layout: true,
     options: [["2", "Pre and post"], ["3", "Pre, during and post"]] };
 
@@ -49,12 +52,12 @@
       run: function (v) { return Stats.validateBinary(v); }
     },
     {
-      id: "binary-did", group: "binary", short: "Before/after and diff-in-diff",
-      title: "Binary before/after and diff-in-diff", kind: "did",
-      desc: "Did the conversion rate change between periods? One group compares the periods directly; ON and OFF compares the change of ON with the change of OFF.",
+      id: "binary-periods", group: "binary", short: "Period comparison",
+      title: "Binary period comparison", kind: "did",
+      desc: "Did the conversion rate change between periods? Compares pre with post, or pre, during and post. There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Cr", "Conversion rate", "5", true]],
-      fields: [GROUPS_FIELD, PERIODS_FIELD, DIRECTION, TEST_TYPE],
-      run: function (v) { return Stats.validateDidBinary(v); }
+      fields: [PERIODS_FIELD, DIRECTION_PERIODS, TEST_TYPE],
+      run: function (v) { return Stats.comparePeriodsBinary(v); }
     },
     {
       id: "continuous-simulator", group: "continuous", short: "Simulator without gain estimate",
@@ -78,12 +81,12 @@
       run: function (v) { return Stats.validateContinuous(v); }
     },
     {
-      id: "continuous-did", group: "continuous", short: "Before/after and diff-in-diff",
-      title: "Continuous before/after and diff-in-diff", kind: "did",
-      desc: "Did the mean change between periods? One group compares the periods directly; ON and OFF compares the change of ON with the change of OFF. Means can be negative (delta ARPU, for example).",
+      id: "continuous-periods", group: "continuous", short: "Period comparison",
+      title: "Continuous period comparison", kind: "did",
+      desc: "Did the mean change between periods? Compares pre with post, or pre, during and post. Means can be negative (delta ARPU, for example). There is no control group, so changes caused by anything else between the periods are not removed.",
       cells: [["Calls", "Calls", "20,000"], ["Mean", "Mean", "50"], ["Std", "Std dev", "120"]],
-      fields: [GROUPS_FIELD, PERIODS_FIELD, DIRECTION, TEST_TYPE],
-      run: function (v) { return Stats.validateDidContinuous(v); }
+      fields: [PERIODS_FIELD, DIRECTION_PERIODS, TEST_TYPE],
+      run: function (v) { return Stats.comparePeriodsContinuous(v); }
     },
     {
       id: "benchmark-planning", group: "planning", short: "Benchmark schedule generator",
@@ -163,28 +166,24 @@
     return input;
   }
 
-  // Period comparison input grid: rows = groups, columns = periods, each cell with its own inputs
+  // Period comparison input grid: one column per period, each cell with its own inputs
   var PERIOD_LABELS = { Pre: "Pre", During: "During", Post: "Post" };
   function layout(form) {
-    var g = form.querySelector("#f-groups"), p = form.querySelector("#f-periods");
-    return { groups: g ? g.value : "2", periods: p ? p.value : "2" };
+    var p = form.querySelector("#f-periods");
+    return { periods: p ? p.value : "2" };
   }
   function cellKeys(t, lay) {
-    var groups = lay.groups === "1" ? [["all", "All calls"]] : [["on", "ON"], ["off", "OFF"]];
-    var periods = lay.periods === "3" ? ["Pre", "During", "Post"] : ["Pre", "Post"];
-    return { groups: groups, periods: periods };
+    return { groups: [["", "Values"]], periods: lay.periods === "3" ? ["Pre", "During", "Post"] : ["Pre", "Post"] };
   }
   function didGrid(t, lay) {
     var k = cellKeys(t, lay);
     var tb = el("table", { class: "did-input", id: "did-grid" });
     var hr = el("tr");
-    hr.appendChild(el("td"));
     k.periods.forEach(function (per) { hr.appendChild(el("th", { scope: "col" }, PERIOD_LABELS[per])); });
     var thead = el("thead"); thead.appendChild(hr); tb.appendChild(thead);
     var tbody = el("tbody");
     k.groups.forEach(function (g) {
       var tr = el("tr");
-      tr.appendChild(el("th", { scope: "row" }, g[1]));
       k.periods.forEach(function (per) {
         var td = el("td");
         t.cells.forEach(function (c) {
@@ -192,7 +191,7 @@
           var id = "f-" + name;
           td.appendChild(el("label", { for: id }, c[1]));
           var box = textInput(id, name, c[2], c[3], true);
-          (box.tagName === "INPUT" ? box : box.querySelector("input")).setAttribute("aria-label", g[1] + ", " + per.toLowerCase() + ", " + c[1].toLowerCase() + (c[3] ? " in percent" : ""));
+          (box.tagName === "INPUT" ? box : box.querySelector("input")).setAttribute("aria-label", per + " period, " + c[1].toLowerCase() + (c[3] ? ", in percent" : ""));
           td.appendChild(box);
         });
         tr.appendChild(td);
@@ -202,7 +201,7 @@
     tb.appendChild(tbody);
     return tb;
   }
-  // Values typed in the grid are remembered while the tool is open, so switching groups or periods back does not lose them.
+  // Values typed in the grid are remembered while the tool is open, so switching the number of periods back does not lose them.
   var gridMemory = {};
   function rebuildGrid(t) {
     var form = $("tool-form");
@@ -362,15 +361,13 @@
     if (r.comparisons.length === 1) verdict(out, r);
     else out.appendChild(el("p", { class: "summary" }, r.summary));
 
-    var labels = { all: "All calls", on: "ON", off: "OFF" };
-    out.appendChild(table(["Group"].concat(r.periods), r.groups.map(function (g) {
-      return [labels[g]].concat(r.periods.map(function (p) { return v(r.cells[g + p].mean); }));
-    }), { caption: pct ? "Conversion rate" : "Mean", cls: "narrow" }));
+    out.appendChild(table(["Period", pct ? "Conversion rate" : "Mean", "Calls"], r.periods.map(function (p) {
+      return [p, v(r.cells[p].mean), String(Math.trunc(r.cells[p].n)).replace(/\B(?=(\d{3})+(?!\d))/g, ",")];
+    }), { cls: "narrow" }));
 
-    var estHead = r.kind === "diff-in-diff" ? "Diff-in-diff" : "Change";
-    out.appendChild(table(["Comparison", estHead, "Standard error", "z-score", "p-value"], r.comparisons.map(function (c) {
+    out.appendChild(table(["Comparison", "Change", "Standard error", "z-score", "p-value"], r.comparisons.map(function (c) {
       return [c.label, d(c.estimate), seText(c.se), minus(fmt(c.z, 3)), sigCell(fmt(c.p, 3), c.pass)];
-    }), { caption: r.kind === "diff-in-diff" ? "ON change minus OFF change" : "Change between periods" }));
+    })));
     out.appendChild(legend(r.alpha));
   }
 

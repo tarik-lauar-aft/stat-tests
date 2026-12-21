@@ -211,65 +211,52 @@
     return validationResult((onRev - offRev) / se, s, direction(input.direction));
   }
 
-  // ---------- Period comparison: before/after and difference-in-differences ----------
-  // groups: 1 (one group, simple difference between periods) or 2 (ON and OFF: difference-in-differences).
+  // ---------- Period comparison (one group, before/after) ----------
   // periods: 2 (pre, post) or 3 (pre, during, post). With 3 periods there are three comparisons:
   // during vs pre, post vs pre and post vs during, each a separate z-test (no multiple-comparison correction).
-  // Cells are treated as independent samples; the variance of each cell mean is p(1-p)/n (binary) or sd^2/n (continuous).
+  // There is no control group, so changes caused by anything else between the periods are not removed.
+  // The periods are treated as independent samples; the variance of each mean is p(1-p)/n (binary) or sd^2/n (continuous).
   var PERIODS = { 2: ["Pre", "Post"], 3: ["Pre", "During", "Post"] };
-  var GROUP_KEYS = { 1: ["all"], 2: ["on", "off"] };
   var PAIRS = { 2: [["Post", "Pre"]], 3: [["During", "Pre"], ["Post", "Pre"], ["Post", "During"]] };
 
   function periodCompare(kind, input) {
     var s = testSettings(input.testType);
     var sign = direction(input.direction);
-    var nGroups = String(input.groups) === "1" ? 1 : 2;
     var nPeriods = String(input.periods) === "3" ? 3 : 2;
-    var periods = PERIODS[nPeriods], groups = GROUP_KEYS[nGroups];
+    var periods = PERIODS[nPeriods];
     var cells = {};
-    for (var gi = 0; gi < groups.length; gi++) {
-      for (var pi = 0; pi < periods.length; pi++) {
-        var k = groups[gi] + periods[pi];
-        var n = parseVolume(input[k + "Calls"]);
-        var cell;
-        if (kind === "binary") {
-          var p = parsePercentText(input[k + "Cr"]).value / 100;
-          if (!(n > 0) || !(p > 0) || !(p < 1)) return invalid("Fill in volume and conversion rate for every cell with positive numbers. The conversion rate must be below 100%.");
-          cell = { n: n, mean: p, variance: p * (1 - p) / n };
-        } else {
-          var raw = String(input[k + "Mean"] == null ? "" : input[k + "Mean"]).trim();
-          var m = parseDecimal(raw), sd = parseDecimal(input[k + "Std"]);
-          if (!(n > 0) || raw === "" || !isFinite(m) || !(sd > 0)) return invalid("Fill in volume, mean and std dev for every cell. Volume and std dev must be positive; the mean can be negative.");
-          cell = { n: n, mean: m, sd: sd, variance: sd * sd / n };
-        }
-        cells[k] = cell;
+    for (var pi = 0; pi < periods.length; pi++) {
+      var k = periods[pi];
+      var n = parseVolume(input[k + "Calls"]);
+      var cell;
+      if (kind === "binary") {
+        var p = parsePercentText(input[k + "Cr"]).value / 100;
+        if (!(n > 0) || !(p > 0) || !(p < 1)) return invalid("Fill in volume and conversion rate for every period with positive numbers. The conversion rate must be below 100%.");
+        cell = { n: n, mean: p, variance: p * (1 - p) / n };
+      } else {
+        var raw = String(input[k + "Mean"] == null ? "" : input[k + "Mean"]).trim();
+        var m = parseDecimal(raw), sd = parseDecimal(input[k + "Std"]);
+        if (!(n > 0) || raw === "" || !isFinite(m) || !(sd > 0)) return invalid("Fill in volume, mean and std dev for every period. Volume and std dev must be positive; the mean can be negative.");
+        cell = { n: n, mean: m, sd: sd, variance: sd * sd / n };
       }
+      cells[k] = cell;
     }
     var comparisons = PAIRS[nPeriods].map(function (pair) {
       var later = pair[0], earlier = pair[1];
-      var est, variance;
-      if (nGroups === 1) {
-        est = cells["all" + later].mean - cells["all" + earlier].mean;
-        variance = cells["all" + later].variance + cells["all" + earlier].variance;
-      } else {
-        est = (cells["on" + later].mean - cells["on" + earlier].mean) - (cells["off" + later].mean - cells["off" + earlier].mean);
-        variance = cells["on" + later].variance + cells["on" + earlier].variance + cells["off" + later].variance + cells["off" + earlier].variance;
-      }
-      var se = Math.sqrt(variance);
+      var est = cells[later].mean - cells[earlier].mean;
+      var se = Math.sqrt(cells[later].variance + cells[earlier].variance);
       var z = est / se;
       var pv = pValue(z, s.ttype, sign);
       return { label: later + " vs " + earlier.toLowerCase(), later: later, earlier: earlier, estimate: est, se: se, z: z, p: pv, pass: pv <= s.alpha };
     });
     var passed = comparisons.filter(function (c) { return c.pass; }).length;
-    var what = nGroups === 2 ? "diff-in-diff" : "before/after";
     var summary = comparisons.length === 1
       ? (comparisons[0].pass ? "Passes" : "Fails") + " the " + s.label + " test (p ≤ " + s.alpha + ")."
-      : passed + " of " + comparisons.length + " " + what + " comparisons pass the " + s.label + " test (p ≤ " + s.alpha + "). Each comparison is tested on its own, with no correction for multiple comparisons.";
+      : passed + " of " + comparisons.length + " comparisons pass the " + s.label + " test (p ≤ " + s.alpha + "). Each comparison is tested on its own, with no correction for multiple comparisons.";
     var first = comparisons[0];
     return {
-      ok: true, kind: what, groups: groups, periods: periods, cells: cells, comparisons: comparisons,
+      ok: true, periods: periods, cells: cells, comparisons: comparisons,
       unit: kind === "binary" ? "pp" : "", alpha: s.alpha, summary: summary,
-      // single-comparison shortcuts (kept for the two-period case)
       p: first.p, z: first.z, se: first.se, estimate: first.estimate, pass: first.pass
     };
   }
@@ -384,8 +371,8 @@
     simulateBinaryWithGain: function (i) { return simulateWithGain("binary", i); },
     simulateContinuousWithGain: function (i) { return simulateWithGain("continuous", i); },
     validateBinary: validateBinary, validateContinuous: validateContinuous,
-    validateDidBinary: function (i) { return periodCompare("binary", i); },
-    validateDidContinuous: function (i) { return periodCompare("continuous", i); },
+    comparePeriodsBinary: function (i) { return periodCompare("binary", i); },
+    comparePeriodsContinuous: function (i) { return periodCompare("continuous", i); },
     benchmarkPlanning: benchmarkPlanning
   };
   if (typeof module !== "undefined" && module.exports) module.exports = api;

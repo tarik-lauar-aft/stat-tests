@@ -13,11 +13,11 @@ Everything runs in the browser, in plain JavaScript. There is no server: the num
 | Binary simulator without gain estimate | Call volume, conversion rate (CR), expected effect | Three sensitivity tables (p-value, z-score, standard error): rows are the ON share (80%, 70%, 60%, 50%), columns are the gain from 1% to 6% in steps of 0.5% (or -1% to -6% for a decrease). p-value cells are green when significant and red when not |
 | Binary simulator with gain estimate | Call volume, CR, expected effect, expected gain | The p-value of each ON share for that gain, in green when significant and red when not |
 | Binary validator | ON and OFF call volume and CR, expected effect | Whether an existing queue's ON vs. OFF difference is significant (two-proportion z-test, pooled standard error) |
-| Binary before/after and diff-in-diff | One group or ON and OFF; two periods (pre, post) or three (pre, during, post); volume and CR per cell; expected effect | Whether the conversion rate changed between periods (one group), or whether ON changed more than OFF (diff-in-diff) |
+| Binary period comparison | Two periods (pre, post) or three (pre, during, post); volume and CR per period; expected effect | Whether the conversion rate changed between periods |
 | Continuous simulator without gain estimate | Call volume, revenue per call, standard deviation of revenue per call, expected effect | Same sensitivity tables as the binary simulator, for a continuous metric |
 | Continuous simulator with gain estimate | The above plus expected gain | Same as the binary simulator with gain, for a continuous metric |
 | Continuous validator | ON and OFF call volume, revenue per call and its standard deviation, expected effect | Whether the ON vs. OFF difference in means is significant (z-test, unpooled standard error) |
-| Continuous before/after and diff-in-diff | Same layout, with volume, mean and standard deviation per cell | Same as the binary version, for a continuous metric. Means can be negative |
+| Continuous period comparison | Same layout, with volume, mean and standard deviation per period | Same as the binary version, for a continuous metric. Means can be negative |
 | Benchmark planning generator | Cycle length (minutes), ON %, queue configuration start date, planning start and end dates, file name, cycle type | An Excel file with the ON/OFF schedule for the period |
 
 ## Expected effect
@@ -40,13 +40,12 @@ Both rules use the same critical value (|z| ≥ 1.645). The two-tailed test is t
 - The continuous simulators use the same standard deviation for ON and OFF.
 - The simulators are normal approximations of the z-test, not a formal power analysis: they show whether the *expected* difference would be significant, not the probability of detecting it.
 
-## Before/after and diff-in-diff
+## Period comparison
 
-- **Groups.** One group: each estimate is the change between two periods (for example post − pre). ON and OFF: each estimate is the diff-in-diff, (ON later − ON earlier) − (OFF later − OFF earlier).
-- **Periods.** Pre and post gives one comparison. Pre, during and post gives three: during vs pre, post vs pre and post vs during. Each is tested on its own, with no correction for multiple comparisons.
-- Cells are treated as independent samples. Standard error = √(sum of the variance of the mean of each cell in the comparison): p(1 − p)/n for a binary metric, sd²/n for a continuous one.
-- z = estimate / standard error, with the same tails, thresholds and expected-effect rule as the other tests.
-- If the same customers or calls appear in both periods, the cells are not independent and this standard error is only an approximation.
+- Each estimate is the change between two periods (for example post − pre) for the same metric.
+- Pre and post gives one comparison. Pre, during and post gives three: during vs pre, post vs pre and post vs during. Each is tested on its own, with no correction for multiple comparisons.
+- There is no control group, so this is not a diff-in-diff: changes caused by anything else between the periods (seasonality, call mix) are not removed.
+- The periods are treated as independent samples. Standard error = √(variance of the later mean + variance of the earlier mean): p(1 − p)/n for a binary metric, sd²/n for a continuous one. If the same customers appear in both periods, this standard error is only an approximation.
 
 ## Benchmark planning generator
 

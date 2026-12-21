@@ -33,8 +33,8 @@
           <dd>Increase when the metric should go up (sales, revenue). Decrease when it should go down (cancellations, ARPU loss). It sets the sign of the simulated gain and the side of the single-tailed test.</dd>
           <dt>Simulators</dt>
           <dd>They assume ON = OFF × (1 + gain), and the continuous ones use the same standard deviation for ON and OFF. They show whether the expected difference would be significant; they are not a power analysis.</dd>
-          <dt>Before/after and diff-in-diff</dt>
-          <dd>With one group, each comparison is the change between two periods, such as post − pre. With ON and OFF, it is the diff-in-diff: (ON post − ON pre) − (OFF post − OFF pre). With three periods there are three comparisons (during vs pre, post vs pre, post vs during), each tested on its own with no correction for multiple comparisons. Cells are treated as independent samples, so the standard error is the square root of the sum of each cell's variance of the mean.</dd>
+          <dt>Period comparison</dt>
+          <dd>Each comparison is the change between two periods, such as post − pre. With three periods there are three comparisons (during vs pre, post vs pre, post vs during), each tested on its own with no correction for multiple comparisons. There is no control group, so changes caused by anything else between the periods (seasonality, call mix) are not removed. The periods are treated as independent samples.</dd>
           <dt>Rounding</dt>
           <dd>The p-value is rounded to 3 decimals before the comparison, so p = 0.100 passes the two-tailed test.</dd>
         </dl>
