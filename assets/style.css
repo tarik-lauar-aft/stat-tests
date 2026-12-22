@@ -64,7 +64,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { font-size: 16px; -webkit-text-size-adjust: 100%; }
+html { font-size: 16px; -webkit-text-size-adjust: 100%; scroll-padding-top: 4.5rem; /* jumps land below the fixed header */ }
 body {
   margin: 0; background: var(--bg); color: var(--ink);
   font-family: var(--text-font); font-size: 1rem; line-height: 1.6;
@@ -79,6 +79,7 @@ a:hover { color: var(--accent-strong); text-decoration-thickness: 2px; }
 .masthead {
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
   padding: 0.85rem var(--gutter); background: var(--pairing-red);
+  position: sticky; top: 0; z-index: 10;   /* stays on screen while you scroll */
 }
 .masthead :focus-visible { outline-color: #fff; }
 .masthead .title { display: inline-flex; align-items: center; gap: 0.75rem; font-weight: 650; font-size: 1.0625rem; color: #fff; text-decoration: none; letter-spacing: -0.01em; }
@@ -260,6 +261,7 @@ table.book.heat td.nsig { background: var(--nsig-bg); }
   .tool-index .group { margin-bottom: 2rem; }
 }
 @media (max-width: 760px) {
+  table.book.narrow { min-width: 100%; }  /* results table fits small phones without sideways scroll */
   :root { --gutter: 1rem; }
   /* Narrow screens: the methods link shows only its icon; the text stays for screen readers */
   .methods-link .ml-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
