@@ -1,7 +1,8 @@
 /* Afiniti Queue Significance Suite
    Text: PolySans when it is installed on the computer (it is never downloaded from this site), otherwise Onest.
    Numbers: always Onest, which has tabular figures and the ≤ ≥ − × signs, so columns line up on every machine.
-   One accent (deep petrol) for what you can act on; a tinted band for what you type; a heat map for the answer. */
+   Colors: Afiniti brand palette (Presentation Deck Template 2026). Intelligence Blue for what you can act on,
+   Clarity White for the band you type in, a heat map for the answer. */
 
 @font-face {
   font-family: "Onest";
@@ -26,19 +27,32 @@
   --text-font: "PolySans", "PolySans Neutral", "Onest", system-ui, sans-serif;
   --num-font: "Onest", system-ui, sans-serif;
 
+  /* Afiniti brand palette */
+  --intelligence-blue: #07285b;
+  --pairing-red: #f03a5d;
+  --agents-indigo: #554ccc;
+  --orchestrator-sky: #74bdff;
+  --executive-black: #111111;
+  --clarity-white: #f2f7f7;
+  --system-gray: #e0e0e0;
+  --cortex-gray: #9ea5b5;
+  --steel-gray: #5a6875;
+  --architect-blue: #2c3a48;
+
   --bg: #ffffff;
-  --band: #eef3f4;          /* petrol-tinted band behind the form */
-  --tint: #f5f7f8;          /* table headers, footer */
-  --ink: #17212b;
-  --muted: #5b6672;
-  --line: #e1e6ea;
-  --line-strong: #c9d1d8;
-  --accent: #0f5e6e;
-  --accent-strong: #0a4651;
-  --accent-soft: #d9e9ec;
+  --band: var(--clarity-white);   /* band behind the form */
+  --tint: var(--clarity-white);   /* table headers, footer */
+  --ink: var(--executive-black);
+  --muted: var(--steel-gray);
+  --line: var(--system-gray);
+  --line-strong: #c4c9d3;         /* between System Gray and Cortex Gray */
+  --accent: var(--intelligence-blue);
+  --accent-strong: var(--architect-blue);
+  --accent-soft: #e3f0ff;         /* Orchestrator Sky, light tint */
+  /* Significance keeps green and red; red is a tint of Pairing Red. The brand has no green. */
   --sig-bg: #d7efdf;  --sig-ink: #17633a;
-  --nsig-bg: #fbe0dc; --nsig-ink: #9a3324;
-  --focus: #2b8aa0;
+  --nsig-bg: #fde2e8; --nsig-ink: #a8193a;
+  --focus: var(--agents-indigo);
 
   --r-lg: 14px;   /* containers */
   --r-md: 8px;    /* fields, buttons */
@@ -63,15 +77,16 @@ a:hover { color: var(--accent-strong); text-decoration-thickness: 2px; }
 /* ---------- Masthead ---------- */
 .masthead {
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-  padding: 0.85rem var(--gutter); border-bottom: 1px solid var(--line); background: var(--bg);
+  padding: 0.85rem var(--gutter); background: var(--intelligence-blue);
 }
-.masthead .title { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 650; font-size: 1.0625rem; color: var(--ink); text-decoration: none; letter-spacing: -0.01em; }
+.masthead :focus-visible { outline-color: var(--orchestrator-sky); }
+.masthead .title { display: inline-flex; align-items: center; gap: 0.55rem; font-weight: 650; font-size: 1.0625rem; color: #fff; text-decoration: none; letter-spacing: -0.01em; }
 .masthead .title::before {
   content: ""; width: 1.75rem; height: 1.75rem; border-radius: 7px; flex: none;
-  background: var(--accent) no-repeat center/72% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 25 C10 25 11.5 7 16 7 C20.5 7 22 25 29 25' stroke='white' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background: var(--orchestrator-sky) no-repeat center/72% url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M3 25 C10 25 11.5 7 16 7 C20.5 7 22 25 29 25' stroke='%2307285b' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
 }
-.methods-link { font-size: 0.9375rem; font-weight: 500; text-decoration: none; }
-.methods-link:hover { text-decoration: underline; }
+.methods-link { font-size: 0.9375rem; font-weight: 500; text-decoration: none; color: #fff; }
+.methods-link:hover { text-decoration: underline; color: var(--orchestrator-sky); }
 
 main { padding: 3rem var(--gutter) 4.5rem; }
 h1 { font-size: clamp(2rem, 1.4rem + 2.2vw, 2.75rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 0.75rem; text-wrap: balance; }
@@ -153,10 +168,10 @@ input, select {
   font-variant-numeric: tabular-nums; transition: border-color 0.12s;
 }
 select { font-family: var(--text-font); appearance: none; padding-right: 2.25rem;
-  background: #fff no-repeat right 0.8rem center / 0.7rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%235b6672' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-input::placeholder { color: #9aa4ae; }
-input:hover, select:hover { border-color: #a9b3bd; }
-input:focus, select:focus { border-color: var(--accent); outline: 3px solid rgba(43, 138, 160, 0.25); outline-offset: 0; }
+  background: #fff no-repeat right 0.8rem center / 0.7rem url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' stroke='%235a6875' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+input::placeholder { color: var(--cortex-gray); }
+input:hover, select:hover { border-color: var(--cortex-gray); }
+input:focus, select:focus { border-color: var(--accent); outline: 3px solid rgba(116, 189, 255, 0.45); outline-offset: 0; }
 .pct { position: relative; display: block; }
 .pct input { padding-right: 2rem; }
 .pct-sign { position: absolute; right: 0.8rem; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; font-family: var(--num-font); }
@@ -204,7 +219,7 @@ table.book td { text-align: right; padding: 0.55rem 0.8rem; white-space: nowrap;
 table.book th.label { text-align: left; font-weight: 500; padding-left: 1rem; padding-right: 1.25rem; white-space: nowrap; }
 table.book thead th.label { font-weight: 600; }
 table.book tbody tr + tr > * { border-top: 1px solid var(--line); }
-table.book tbody tr:hover > * { background-color: #fafbfc; }
+table.book tbody tr:hover > * { background-color: #f7fafa; }
 table.book td.sig { background: var(--sig-bg); color: var(--sig-ink); font-weight: 650; }
 table.book td.nsig { background: var(--nsig-bg); color: var(--nsig-ink); }
 table.book .total { font-weight: 700; border-top: 1px solid var(--line-strong) !important; }
