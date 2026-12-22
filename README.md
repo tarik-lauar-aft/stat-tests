@@ -2,7 +2,7 @@
 
 Significance tests for ON/OFF (treatment vs. control) experiments on call queues, plus a generator for ON/OFF benchmark schedules.
 
-**Live:** https://tariklruiz.github.io/stat-tests/
+**Live:** served by GitHub Pages at `https://<owner>.github.io/stat-tests/`, where `<owner>` is the account that holds this copy of the repository.
 
 The rules behind each result are on the site's methods page (`#methods`), and every tool links to its section.
 

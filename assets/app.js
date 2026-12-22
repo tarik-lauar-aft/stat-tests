@@ -457,6 +457,17 @@
     XLSX.writeFile(wb, name + ".xlsx");
   }
 
+  // ---------- Source link ----------
+  // On GitHub Pages (<owner>.github.io/<repo>/) the repository is github.com/<owner>/<repo>,
+  // so each copy of the site links to its own repository without hard-coding an account.
+  (function () {
+    var m = /^([a-z0-9-]+)\.github\.io$/i.exec(location.hostname);
+    var repo = location.pathname.split("/").filter(Boolean)[0];
+    var link = $("source-link");
+    if (m && repo) link.href = "https://github.com/" + m[1] + "/" + repo;
+    else link.parentNode.hidden = true;
+  })();
+
   // ---------- Routing (#tool-id) ----------
   // Routes: #<tool-id>, #methods, #methods/<section>; anything else shows the index
   function route() {
