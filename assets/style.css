@@ -92,7 +92,7 @@ button.with-icon .icon { width: 1.1rem; height: 1.1rem; }
 .verdict .status .icon { width: 1.2rem; height: 1.2rem; }
 
 /* ---------- Home ---------- */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 27rem); gap: 3rem; align-items: center; padding-bottom: 3rem; }
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 29rem); gap: 3rem; align-items: center; padding-bottom: 3rem; }
 .hero .lead { margin-bottom: 1.5rem; }
 .hero-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin: 0; }
 .button-link {
@@ -220,7 +220,8 @@ table.book.heat tbody tr:hover > th { background: transparent; }
 table.book.heat td { border-radius: var(--r-sm); text-align: center; padding: 0.6rem 0.5rem; }
 table.book.heat td.sig { background: var(--sig-bg); }
 table.book.heat td.nsig { background: var(--nsig-bg); }
-.hero-example table.book.heat td { padding: 0.5rem 0.3rem; font-size: 0.8125rem; min-width: 0; }
+.hero-example table.book.heat { width: 100%; }
+.hero-example table.book.heat td { padding: 0.5rem 0.2rem; font-size: 0.8125rem; min-width: 0; }
 
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-size: 0.8125rem; color: var(--muted); margin: -1.25rem 0 2.25rem; }
 .legend .key { display: inline-block; padding: 0.15rem 0.55rem; border-radius: var(--r-sm); font-weight: 600; font-family: var(--num-font); margin-right: 0.1rem; }
