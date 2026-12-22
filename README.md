@@ -1,4 +1,4 @@
-# Stat Tests
+# Afiniti Queue Significance Suite
 
 Significance tests for ON/OFF (treatment vs. control) experiments on call queues, plus a generator for ON/OFF benchmark schedules.
 
@@ -76,7 +76,7 @@ The binary and continuous period comparison tools are hidden on the site but the
 | `assets/vendor/` | SheetJS library and its license |
 | `assets/fonts/` | Onest variable font (SIL Open Font License, `OFL.txt`), served from the repo |
 
-Icons are from [Lucide](https://lucide.dev) (ISC license), inlined in `assets/app.js`.
+Icons are from the Afiniti Iconography Pack 2026 (outline style), inlined in `assets/app.js` and recolored to follow the text color.
 
 The Excel file is built with [SheetJS](https://sheetjs.com/) (`xlsx` 0.18.5, Apache-2.0), bundled in `assets/vendor/` so the site does not depend on an external CDN.
 

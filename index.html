@@ -3,16 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Stat Tests</title>
-  <meta name="description" content="Significance tests for ON/OFF experiments on call queues, and a benchmark schedule generator.">
+  <title>Afiniti Queue Significance Suite</title>
+  <meta name="description" content="Plan, evaluate and monitor the statistical significance of ON/OFF queues, and build their benchmark schedule.">
   <link rel="preload" href="assets/fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="assets/style.css">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230f5e6e'/%3E%3Cpath d='M5 24 C11 24 12 8 16 8 C20 8 21 24 27 24' stroke='white' stroke-width='2.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 </head>
 <body>
   <header class="masthead">
-    <a href="#" class="title">Stat Tests</a>
-    <a href="#methods" class="methods-link"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v16" /><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z" /></svg></span>How significance is decided</a>
+    <a href="#" class="title">Afiniti Queue Significance Suite</a>
+    <a href="#methods" class="methods-link"><span class="icon" aria-hidden="true"><svg aria-hidden="true" focusable="false" viewBox="0 0 107 155" xmlns="http://www.w3.org/2000/svg"><g><g><path d="M3 135.74 3 19.26C3 10.28 10.28 3 19.26 3L98.85 3C101.7 3 104 5.31 104 8.15L104 120.97 103.6 122.28C96.39 136.25 100.75 142.38 104 152L104 152C104 152 19.26 152 19.26 152 10.28 152 3 144.72 3 135.74Z" stroke="currentColor" stroke-width="5.99994" stroke-linecap="butt" stroke-linejoin="round" stroke-miterlimit="4" fill="none"/><path d="M4.97 139.96 4.97 135.96C4.97 127.79 11.59 121.17 19.76 121.17L103.97 121.17C103.97 121.17 103.54 121.92 103.54 121.92 98.27 131 98.44 142.25 103.97 151.17L103.97 151.17C103.97 151.17 16.18 151.17 16.18 151.17 9.99 151.17 4.97 146.15 4.97 139.96Z" stroke="currentColor" stroke-width="5.99994" stroke-linecap="butt" stroke-linejoin="round" stroke-miterlimit="4" fill="none"/><line x1="17.97" y1="4.48" x2="18.52" y2="119.84" stroke="currentColor" stroke-width="5.99994" stroke-linecap="butt" stroke-linejoin="round" stroke-miterlimit="4" fill="none"/></g></g></svg></span><span class="ml-text">How significance is decided</span></a>
   </header>
 
   <main>
@@ -20,7 +20,7 @@
       <div class="hero">
         <div class="hero-text">
           <h1>Know whether the difference is real</h1>
-          <p class="lead">Significance tests for experiments that split traffic between ON and OFF: plan how much volume a new queue needs, check whether a running one still holds, and build the ON/OFF schedule.</p>
+          <p class="lead">Plan, evaluate and monitor the significance of queues that split traffic between ON and OFF: how much volume a new queue needs, whether a running one still holds, and the ON/OFF benchmark schedule.</p>
           <p class="hero-links"><a class="button-link" href="#binary-simulator">Open the simulator</a> <a href="#methods">How each test decides significance</a></p>
         </div>
         <figure class="hero-example" id="hero-example" aria-label="Example result"></figure>
