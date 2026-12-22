@@ -82,7 +82,7 @@ The Excel file is built with [SheetJS](https://sheetjs.com/) (`xlsx` 0.18.5, Apa
 
 ## Fonts
 
-Text uses PolySans when it is installed on the computer viewing the page; the site never downloads or distributes it, because it is a commercial font. Everywhere else, and always for numbers, the site uses Onest (SIL Open Font License, bundled in `assets/fonts/`), which has tabular figures and the ≤ ≥ − × signs. No font or script is loaded from third parties.
+Text uses PolySans when it is installed on the computer viewing the page (PolySans Neutral for regular text, PolySans Median for bold); the site never downloads or distributes it, because it is a commercial font. Everywhere else, and always for numbers, the site uses Onest (SIL Open Font License, bundled in `assets/fonts/`), which has tabular figures and the ≤ ≥ − × signs. No font or script is loaded from third parties.
 
 ## Run locally
 
