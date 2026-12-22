@@ -1,4 +1,4 @@
-/* Stat Tests
+/* Afiniti Queue Significance Suite
    Text: PolySans when it is installed on the computer (it is never downloaded from this site), otherwise Onest.
    Numbers: always Onest, which has tabular figures and the ≤ ≥ − × signs, so columns line up on every machine.
    One accent (deep petrol) for what you can act on; a tinted band for what you type; a heat map for the answer. */
@@ -79,13 +79,16 @@ h1 { font-size: clamp(2rem, 1.4rem + 2.2vw, 2.75rem); line-height: 1.1; font-wei
 
 /* ---------- Icons ---------- */
 .icon { display: inline-flex; width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.2em; }
-.icon svg { width: 100%; height: 100%; }
+.icon svg { width: 100%; height: 100%; overflow: visible; }
+/* Afiniti pack icons are drawn on a ~156-unit grid; keep their lines a steady width at any size */
+.icon svg * { vector-effect: non-scaling-stroke; stroke-width: 1.6px; }
+.icon.tile svg *, .icon.tile-lg svg * { stroke-width: 1.5px; }
 .icon.tile { width: 2.5rem; height: 2.5rem; padding: 0.55rem; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
 .icon.tile-lg { width: 3rem; height: 3rem; padding: 0.65rem; border-radius: 12px; }
 .methods-link { display: inline-flex; align-items: center; gap: 0.45rem; }
 .methods-link .icon { width: 1.15rem; height: 1.15rem; }
 #tool-title { display: flex; align-items: center; gap: 0.9rem; }
-.group-icon { color: var(--accent); width: 1.25rem; height: 1.25rem; margin-right: 0.5rem; vertical-align: -0.22em; }
+.group-icon { color: var(--accent); width: 1.5rem; height: 1.5rem; margin-right: 0.55rem; vertical-align: -0.3em; }
 button.with-icon { display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; }
 button.with-icon .icon { width: 1.1rem; height: 1.1rem; }
 .verdict .status { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -244,6 +247,9 @@ table.book.heat td.nsig { background: var(--nsig-bg); }
 }
 @media (max-width: 760px) {
   :root { --gutter: 1rem; }
+  /* Narrow screens: the methods link shows only its icon; the text stays for screen readers */
+  .methods-link .ml-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .methods-link .icon { width: 1.5rem; height: 1.5rem; }
   main { padding: 2rem var(--gutter) 3rem; }
   .methods section { grid-template-columns: 1fr; gap: 0.5rem; }
   form { grid-template-columns: 1fr; }
