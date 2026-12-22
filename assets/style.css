@@ -1,7 +1,7 @@
 /* Afiniti Queue Significance Suite
    Text: PolySans when it is installed on the computer (it is never downloaded from this site), otherwise Onest.
    Numbers: always Onest, which has tabular figures and the ≤ ≥ − × signs, so columns line up on every machine.
-   Colors: Afiniti brand palette (Presentation Deck Template 2026). Intelligence Blue for what you can act on,
+   Colors: Afiniti brand palette (Presentation Deck Template 2026). Pairing Red for what you can act on,
    Clarity White for the band you type in, a heat map for the answer. */
 
 @font-face {
@@ -46,9 +46,10 @@
   --muted: var(--steel-gray);
   --line: var(--system-gray);
   --line-strong: #c4c9d3;         /* between System Gray and Cortex Gray */
-  --accent: var(--intelligence-blue);
-  --accent-strong: var(--architect-blue);
-  --accent-soft: #e3f0ff;         /* Orchestrator Sky, light tint */
+  --accent: var(--pairing-red);   /* fills: header, buttons */
+  --accent-ink: #c8234a;          /* Pairing Red, darkened so links and icons pass 4.5:1 on white */
+  --accent-strong: #b81f43;       /* hover */
+  --accent-soft: var(--clarity-white); /* icon tiles; neutral so they do not read as "not significant" */
   /* Significance keeps green and red; red is a tint of Pairing Red. The brand has no green. */
   --sig-bg: #d7efdf;  --sig-ink: #17633a;
   --nsig-bg: #fde2e8; --nsig-ink: #a8193a;
@@ -69,7 +70,7 @@ body {
   font-family: var(--text-font); font-size: 1rem; line-height: 1.6;
   -webkit-font-smoothing: antialiased;
 }
-a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+a { color: var(--accent-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
 a:hover { color: var(--accent-strong); text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 3px; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -77,14 +78,14 @@ a:hover { color: var(--accent-strong); text-decoration-thickness: 2px; }
 /* ---------- Masthead ---------- */
 .masthead {
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-  padding: 0.85rem var(--gutter); background: var(--intelligence-blue);
+  padding: 0.85rem var(--gutter); background: var(--pairing-red);
 }
-.masthead :focus-visible { outline-color: var(--orchestrator-sky); }
+.masthead :focus-visible { outline-color: #fff; }
 .masthead .title { display: inline-flex; align-items: center; gap: 0.75rem; font-weight: 650; font-size: 1.0625rem; color: #fff; text-decoration: none; letter-spacing: -0.01em; }
 .masthead .title .logo { display: block; height: 1.5rem; width: auto; flex: none; }
 .masthead .title .suite { padding-left: 0.75rem; border-left: 1px solid rgba(255, 255, 255, 0.35); line-height: 1.2; }
 .methods-link { font-size: 0.9375rem; font-weight: 500; text-decoration: none; color: #fff; }
-.methods-link:hover { text-decoration: underline; color: var(--orchestrator-sky); }
+.methods-link:hover { text-decoration: underline; color: #fff; }
 
 main { padding: 3rem var(--gutter) 4.5rem; }
 h1 { font-size: clamp(2rem, 1.4rem + 2.2vw, 2.75rem); line-height: 1.1; font-weight: 700; letter-spacing: -0.03em; margin: 0 0 0.75rem; text-wrap: balance; }
@@ -96,12 +97,12 @@ h1 { font-size: clamp(2rem, 1.4rem + 2.2vw, 2.75rem); line-height: 1.1; font-wei
 /* Afiniti pack icons are drawn on a ~156-unit grid; keep their lines a steady width at any size */
 .icon svg * { vector-effect: non-scaling-stroke; stroke-width: 1.6px; }
 .icon.tile svg *, .icon.tile-lg svg * { stroke-width: 1.5px; }
-.icon.tile { width: 2.5rem; height: 2.5rem; padding: 0.55rem; border-radius: 10px; background: var(--accent-soft); color: var(--accent); }
+.icon.tile { width: 2.5rem; height: 2.5rem; padding: 0.55rem; border-radius: 10px; background: var(--accent-soft); color: var(--accent-ink); }
 .icon.tile-lg { width: 3rem; height: 3rem; padding: 0.65rem; border-radius: 12px; }
 .methods-link { display: inline-flex; align-items: center; gap: 0.45rem; }
 .methods-link .icon { width: 1.15rem; height: 1.15rem; }
 #tool-title { display: flex; align-items: center; gap: 0.9rem; }
-.group-icon { color: var(--accent); width: 1.5rem; height: 1.5rem; margin-right: 0.55rem; vertical-align: -0.3em; }
+.group-icon { color: var(--accent-ink); width: 1.5rem; height: 1.5rem; margin-right: 0.55rem; vertical-align: -0.3em; }
 button.with-icon { display: inline-flex; align-items: center; gap: 0.5rem; margin-bottom: 1.5rem; }
 button.with-icon .icon { width: 1.1rem; height: 1.1rem; }
 .verdict .status { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -134,7 +135,7 @@ button.with-icon .icon { width: 1.1rem; height: 1.1rem; }
 .entries .entry-text { display: flex; flex-direction: column; gap: 0.1rem; }
 .entries strong { font-weight: 600; }
 .entries .entry-blurb { color: var(--muted); font-size: 0.9rem; line-height: 1.5; }
-.entries a:hover strong, .entries a:focus-visible strong { color: var(--accent); }
+.entries a:hover strong, .entries a:focus-visible strong { color: var(--accent-ink); }
 .entries a:hover .icon.tile { background: var(--accent); color: #fff; }
 .entries .icon.tile { transition: background 0.12s, color 0.12s; }
 
@@ -145,7 +146,7 @@ button.with-icon .icon { width: 1.1rem; height: 1.1rem; }
 .methods dt { font-weight: 600; }
 .methods dd { margin: 0.1rem 0 0.85rem; color: var(--muted); }
 .methods section.current { background: linear-gradient(var(--accent), var(--accent)) no-repeat left top / 3px 100%; }
-.methods section.current h2 { color: var(--accent); }
+.methods section.current h2 { color: var(--accent-ink); }
 
 /* ---------- Tool page ---------- */
 .crumbs { font-size: 0.875rem; color: var(--muted); margin-bottom: 1rem; }
@@ -182,7 +183,7 @@ button {
 }
 button:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
 button.quiet { background: #fff; color: var(--ink); border-color: var(--line-strong); font-weight: 500; }
-button.quiet:hover { border-color: var(--accent); color: var(--accent); }
+button.quiet:hover { border-color: var(--accent); color: var(--accent-ink); }
 .ref { font-size: 0.875rem; margin: 1rem 0 0; }
 
 /* Period comparison input grid */
