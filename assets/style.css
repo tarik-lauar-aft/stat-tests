@@ -1,7 +1,7 @@
 /* Afiniti Queue Significance Suite
    Text: PolySans when it is installed on the computer (it is never downloaded from this site), otherwise Onest.
    Numbers: always Onest, which has tabular figures and the ≤ ≥ − × signs, so columns line up on every machine.
-   Colors: Afiniti brand palette (Presentation Deck Template 2026). Pairing Red for what you can act on,
+   Colors: Afiniti brand palette (Presentation Deck Template 2026). Intelligence Blue header; Pairing Red for what you can act on,
    Clarity White for the band you type in, a heat map for the answer. */
 
 @font-face {
@@ -46,7 +46,9 @@
   --muted: var(--steel-gray);
   --line: var(--system-gray);
   --line-strong: #c4c9d3;         /* between System Gray and Cortex Gray */
-  --accent: var(--pairing-red);   /* fills: header, buttons */
+  --accent: var(--pairing-red);   /* fills: buttons, hovered icon tiles */
+  --on-accent: var(--executive-black); /* button text: 4.9:1 on Pairing Red (white was 3.8:1) */
+  --accent-hover: #f25775;        /* lighter Pairing Red, keeps black text at 5.8:1 */
   --accent-ink: #c8234a;          /* Pairing Red, darkened so links and icons pass 4.5:1 on white */
   --accent-strong: #b81f43;       /* hover */
   --accent-soft: var(--clarity-white); /* icon tiles; neutral so they do not read as "not significant" */
@@ -78,7 +80,7 @@ a:hover { color: var(--accent-strong); text-decoration-thickness: 2px; }
 /* ---------- Masthead ---------- */
 .masthead {
   display: flex; justify-content: space-between; align-items: center; gap: 1rem;
-  padding: 0.85rem var(--gutter); background: var(--pairing-red);
+  padding: 0.85rem var(--gutter); background: var(--intelligence-blue);
   position: sticky; top: 0; z-index: 10;   /* stays on screen while you scroll */
 }
 .masthead :focus-visible { outline-color: #fff; }
@@ -110,20 +112,9 @@ button.with-icon .icon { width: 1.1rem; height: 1.1rem; }
 .verdict .status .icon { width: 1.2rem; height: 1.2rem; }
 
 /* ---------- Home ---------- */
-.hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 29rem); gap: 3rem; align-items: center; padding-bottom: 3rem; }
-.hero .lead { margin-bottom: 1.5rem; }
-.hero-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin: 0; }
-.button-link {
-  display: inline-block; padding: 0.7rem 1.3rem; border-radius: var(--r-md);
-  background: var(--accent); color: #fff; font-weight: 600; text-decoration: none;
-}
-.button-link:hover { background: var(--accent-strong); color: #fff; }
-.hero-example { margin: 0; padding: 1.25rem 1.25rem 1rem; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--bg); }
-.hero-example .table-wrap { margin: 0; }
-.hero-example figcaption { margin-top: 0.75rem; font-size: 0.8125rem; color: var(--muted); line-height: 1.5; }
 
 /* Each group spans two shared rows (head, list), so every list starts at the same height */
-.tool-index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; column-gap: 2.5rem; row-gap: 0; border-top: 1px solid var(--line); padding-top: 2.25rem; }
+.tool-index { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-rows: auto; column-gap: 2.5rem; row-gap: 0; }
 .tool-index .group { display: grid; grid-row: span 2; grid-template-rows: subgrid; }
 .group-head h2 { font-size: 1.125rem; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
 .group-head p { color: var(--muted); font-size: 0.875rem; margin: 0.2rem 0 0.9rem; }
@@ -180,9 +171,9 @@ input:focus, select:focus { border-color: var(--accent); outline: 3px solid rgba
 button {
   font: inherit; font-size: 0.9375rem; font-weight: 600; cursor: pointer;
   padding: 0.7rem 1.4rem; border-radius: var(--r-md);
-  border: 1px solid var(--accent); background: var(--accent); color: #fff; transition: background 0.12s;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent); transition: background 0.12s;
 }
-button:hover { background: var(--accent-strong); border-color: var(--accent-strong); }
+button:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
 button.quiet { background: #fff; color: var(--ink); border-color: var(--line-strong); font-weight: 500; }
 button.quiet:hover { border-color: var(--accent); color: var(--accent-ink); }
 .ref { font-size: 0.875rem; margin: 1rem 0 0; }
@@ -238,8 +229,6 @@ table.book.heat tbody tr:hover > th { background: transparent; }
 table.book.heat td { border-radius: var(--r-sm); text-align: center; padding: 0.6rem 0.5rem; }
 table.book.heat td.sig { background: var(--sig-bg); }
 table.book.heat td.nsig { background: var(--nsig-bg); }
-.hero-example table.book.heat { width: 100%; }
-.hero-example table.book.heat td { padding: 0.5rem 0.2rem; font-size: 0.8125rem; min-width: 0; }
 
 .legend { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; font-size: 0.8125rem; color: var(--muted); margin: -1.25rem 0 2.25rem; }
 .legend .key { display: inline-block; padding: 0.15rem 0.55rem; border-radius: var(--r-sm); font-weight: 600; font-family: var(--num-font); margin-right: 0.1rem; }
@@ -252,11 +241,6 @@ table.book.heat td.nsig { background: var(--nsig-bg); }
 
 /* ---------- Small screens ---------- */
 @media (max-width: 900px) {
-  .hero { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-  .hero-example { padding: 1rem 0.75rem 0.85rem; }
-  .hero-example table.book.heat { border-spacing: 2px; }
-  .hero-example table.book.heat td { padding: 0.45rem 0.15rem; font-size: 0.75rem; }
-  .hero-example table.book.heat th { font-size: 0.75rem; padding: 0.3rem 0.15rem; }
   .tool-index { grid-template-columns: minmax(0, 1fr); }
   .tool-index .group { margin-bottom: 2rem; }
 }

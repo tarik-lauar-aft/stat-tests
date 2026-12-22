@@ -141,7 +141,6 @@
 
   // ---------- Home: index grouped by metric type ----------
   var index = $("tool-index");
-  heroExample();
   GROUPS.forEach(function (g) {
     var sec = el("section", { class: "group" });
     var head = el("div", { class: "group-head" });
@@ -164,20 +163,6 @@
     sec.appendChild(ul);
     index.appendChild(sec);
   });
-
-  // ---------- Home: live example (real numbers, same heat map as the simulator) ----------
-  function heroExample() {
-    var fig = $("hero-example");
-    var r = Stats.sensitivityBinary({ calls: "150000", cr: "3.2", direction: "increase", testType: "Two-Tailed" });
-    if (!r.ok) return;
-    var keep = [0, 2, 4, 6, 8, 10]; // +1%, +2%, ..., +6% to keep the example compact
-    var head = ["ON share"].concat(keep.map(function (i) { return r.gainLabels[i]; }));
-    var rows = r.rows.map(function (row) {
-      return [row.label.replace(" / ", " · ").split(" · ")[0]].concat(keep.map(function (i) { var c = row.cells[i]; return sigCell(fmt(c.p, 3), c.significant); }));
-    });
-    fig.appendChild(table(head, rows, { cls: "heat" }));
-    fig.appendChild(el("figcaption", null, "p-values for 150,000 calls at 3.2% conversion. Green cells reach significance (two-tailed, p\u00a0≤\u00a00.10)."));
-  }
 
   // ---------- Tool view ----------
   var current = null;
